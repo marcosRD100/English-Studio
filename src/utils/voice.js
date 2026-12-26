@@ -3,7 +3,7 @@ const DEFAULTS = { accent: 'en-US', accentMode: 'auto', rate: 0.92, pitch: 1, vo
 
 const ACCENT_PATTERNS = [
   ['en-GB', /\b(lift|lorry|flat|queue|colour|favourite|centre|mum|rubbish|holiday|cheers)\b/i],
-  ['en-AU', /\b(arvo|brekkie|ute|thongs|servo|reckon|no worries)\b/i],
+  ['en-AU', /\b(arvo|brekkie|ute|thongs|servo)\b/i],
   ['en-CA', /\b(toque|washroom|loonie|toonie|eh)\b/i],
   ['en-IN', /\b(prepone|do the needful|out of station|kindly revert)\b/i]
 ];
@@ -14,11 +14,11 @@ export function detectAccentFromText(text) {
 }
 export function detectRequestedAccent(text) {
   const value = String(text || '').toLowerCase();
-  if (/\b(british|uk|england|english accent from britain)\b/.test(value)) return 'en-GB';
-  if (/\b(american|us accent|united states)\b/.test(value)) return 'en-US';
-  if (/\b(australian|australia)\b/.test(value)) return 'en-AU';
-  if (/\b(canadian|canada)\b/.test(value)) return 'en-CA';
-  if (/\b(indian|india)\b/.test(value)) return 'en-IN';
+  if (/\b(british|uk|england|english accent from britain|brit[aá]nico|ingl[eé]s brit[aá]nico)\b/.test(value)) return 'en-GB';
+  if (/\b(american|us accent|united states|americano|estadounidense|ingl[eé]s americano)\b/.test(value)) return 'en-US';
+  if (/\b(australian|australia|australiano|ingl[eé]s australiano)\b/.test(value)) return 'en-AU';
+  if (/\b(canadian|canada|canadiense|ingl[eé]s canadiense)\b/.test(value)) return 'en-CA';
+  if (/\b(indian|india|indio|ingl[eé]s de india)\b/.test(value)) return 'en-IN';
   return null;
 }
 export function getVoiceSettings() {
