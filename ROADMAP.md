@@ -3,6 +3,7 @@
 ## Estado actual
 
 ### Disponible en el código
+- Catálogo de 65 perfiles especializados de enseñanza, con selección automática de hasta tres perfiles por consulta y fallback al tutor general. Se coordinan dentro de una sola llamada al motor IA; no son 65 agentes autónomos ejecutándose a la vez.
 - Interfaz React/Vite adaptable a móvil y escritorio.
 - Vocabulario inicial, expresiones cotidianas, ejercicios de opción múltiple y práctica de gaming English.
 - Conversaciones guiadas y tutor de texto conectado a Puter AI desde el navegador.
@@ -37,6 +38,8 @@
 - Probar permisos, cancelación, reproducción larga y cambio de voz en Android y Windows.
 
 ### Prioridad 3 — IA y privacidad
+- Crear backend seguro para enrutar modelos; OmniRoute fue evaluado como opción autoalojada, pero no está instalado ni conectado en producción.
+- OpenCode y SuperClaude fueron revisados como herramientas de desarrollo local; no son dependencias de la aplicación web.
 - Sustituir la llamada de IA desde el navegador por un backend seguro o sesiones efímeras.
 - No guardar claves secretas en el frontend ni en GitHub.
 - Mostrar límites, disponibilidad y posibles costes de cada proveedor; no prometer IA o voz ilimitadas.
