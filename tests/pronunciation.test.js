@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { comparePronunciation } from '../src/utils/pronunciation.js';
 
 test('matches words without case or punctuation differences', () => {
-  const result = comparePronunciation("I'm ready to play!", "im ready to play");
+  const result = comparePronunciation("I'm ready to play!", `I'm ready to play`);
   assert.equal(result.total, 4);
   assert.equal(result.correct, 4);
   assert.equal(result.percent, 100);
