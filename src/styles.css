@@ -12,3 +12,8 @@
 .tutor-reply{margin-top:14px;padding:15px;border-radius:12px;background:#fff;border:1px solid #e5e8f1;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .tutor-reply p{margin:8px 0 0}
 .tutor-box>small{display:block;margin-top:10px;color:#778397;line-height:1.5}
+
+.tutor-controls{align-items:center;flex-wrap:wrap}
+.voice-toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#596579}
+.voice-toggle input{width:17px;height:17px;accent-color:#6558d3}
+#voice-choice{min-height:42px}
