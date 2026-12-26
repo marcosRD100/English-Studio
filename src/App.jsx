@@ -4,7 +4,7 @@ import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
-import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent } from './utils/voice.js';
+import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
 import { gamingEnglish } from './data/gamingEnglish.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw, Gamepad2 } from 'lucide-react';
 
@@ -166,6 +166,18 @@ export default function App() {
     if (!question || tutorBusy) return;
     setTutorBusy(true); setTutorError(''); setTutorReply('');
     try {
+      const voiceCommand = interpretVoiceCommand(question, availableVoices, voiceSettings);
+      if (voiceCommand) {
+        updateVoiceSettings(voiceCommand.settings);
+        const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: voiceCommand.message }].slice(-40);
+        setTutorMessages(updatedMessages);
+        saveTutorHistory(updatedMessages);
+        setTutorReply(voiceCommand.message);
+        setTutorReplyLanguage('en-US');
+        setTutorInput('');
+        if (autoSpeak) speak(voiceCommand.message, undefined, 'en-US');
+        return;
+      }
       if (!window.puter?.ai?.chat) {
         await new Promise((resolve, reject) => {
           const existing = document.querySelector('script[data-english-studio-puter]');
@@ -301,7 +313,7 @@ export default function App() {
             <input id="voice-pitch" type="range" min="0.8" max="1.2" step="0.05" value={voiceSettings.pitch ?? 1} onChange={e => updateVoiceSettings({ pitch: Number(e.target.value) })}/>
             <small>El tono modifica ligeramente la voz disponible; no cambia la identidad ni crea una voz nueva.</small>
             <div className="action-row voice-preview"><button className="secondary" onClick={() => speak("Hey! How are you doing? Let’s practice English together.", undefined, voiceSettings.accent)}><Volume2 size={16}/> Probar voz</button><button className="secondary" onClick={stopSpeech}>Detener audio</button></div>
-            <small>En automático, intenta reconocer pistas regionales en tus palabras y cambia la voz de respuesta. También puedes escribir o decir «usa acento británico», «americano», «australiano», «canadiense» o «indio». No puede identificar con seguridad un acento solo por una frase corta; si no hay pistas claras, conserva el acento elegido. La voz disponible depende de tu dispositivo.</small>
+            <small>Puedes pedir por texto o micrófono «cambia a voz femenina», «cambia a voz masculina», «¿tienes otra voz mejor?» o «habla más despacio». Si pides una voz mejor, intenta elegir otra del mismo género cuando el dispositivo permita identificarlo. En automático, intenta reconocer pistas regionales en tus palabras y cambia la voz de respuesta. También puedes escribir o decir «usa acento británico», «americano», «australiano», «canadiense» o «indio». No puede identificar con seguridad un acento solo por una frase corta; si no hay pistas claras, conserva el acento elegido. La voz disponible depende de tu dispositivo.</small>
           </div>
           <div className="tutor-box">
             <h3>Pregunta o conversa libremente con el tutor IA</h3>
