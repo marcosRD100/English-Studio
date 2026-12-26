@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
-import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices } from './utils/voice.js';
+import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent } from './utils/voice.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const words = [
@@ -109,6 +109,9 @@ export default function App() {
       }
       if (!window.puter?.ai?.chat) throw new Error('El motor de IA no está disponible en este momento.');
       const settings = getVoiceSettings();
+      const requestedAccent = detectRequestedAccent(question);
+      const detectedAccent = requestedAccent || (settings.accentMode === 'manual' ? settings.accent : detectAccentFromText(question)) || settings.accent;
+      if (requestedAccent) updateVoiceSettings({ accent: requestedAccent, accentMode: 'manual', voiceName: '' });
       const prompt = [
         'You are English Studio, a highly capable, patient bilingual English tutor for a Spanish-speaking learner.',
         'Understand and answer a very wide range of English: American, British, Australian, Canadian, Indian and other English varieties; formal, academic, technical, everyday and age-appropriate informal speech; contractions, phrasal verbs, idioms, slang, accents represented in text, spelling variants, abbreviations, gaming vocabulary, and mixed Spanish-English.',
@@ -125,7 +128,7 @@ export default function App() {
       if (!clean || typeof clean !== 'string') throw new Error('La IA no devolvió una respuesta. Inténtalo otra vez.');
       setTutorReply(clean);
       const spanishInput = /[¿¡ñáéíóú]/i.test(question) || /\b(que|como|cuando|donde|por|para|hola|gracias|significa|traduce|explica)\b/i.test(question);
-      const replyLanguage = spanishInput ? 'es-ES' : settings.accent;
+      const replyLanguage = spanishInput ? 'es-ES' : detectedAccent;
       setTutorReplyLanguage(replyLanguage);
       setTutorInput('');
       if (autoSpeak) speak(clean, undefined, replyLanguage);
@@ -197,8 +200,12 @@ export default function App() {
         {tab === 'conversation' && <section className="panel lesson">
           <p className="eyebrow">SPEAKING · HABLAR</p><h2>Practica una conversación</h2>
           <div className="voice-settings">
+            <label className="field-label" htmlFor="voice-mode">Cómo elegir el acento</label>
+            <select id="voice-mode" value={voiceSettings.accentMode || 'auto'} onChange={e => updateVoiceSettings({ accentMode: e.target.value, voiceName: '' })}>
+              <option value="auto">Automático · detectar pistas al conversar</option><option value="manual">Elegirlo yo</option>
+            </select>
             <label className="field-label" htmlFor="voice-accent">Acento para escuchar y hablar</label>
-            <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, voiceName: '' })}>
+            <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, accentMode: 'manual', voiceName: '' })}> value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, voiceName: '' })}>
               <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
             </select>
             <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>
@@ -208,7 +215,7 @@ export default function App() {
             </select>
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
             <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" value={voiceSettings.rate} onChange={e => updateVoiceSettings({ rate: Number(e.target.value) })}/>
-            <small>La calidad y los acentos dependen de las voces instaladas en el celular o la computadora. Si hay varias, el motor elige la voz inglesa disponible más adecuada.</small>
+            <small>En automático, intenta reconocer pistas regionales en tus palabras y cambia la voz de respuesta. También puedes escribir o decir «usa acento británico», «americano», «australiano», «canadiense» o «indio». No puede identificar con seguridad un acento solo por una frase corta; si no hay pistas claras, conserva el acento elegido. La voz disponible depende de tu dispositivo.</small>
           </div>
           <div className="tutor-box">
             <h3>Pregunta o conversa libremente con el tutor IA</h3>
