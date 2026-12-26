@@ -42,6 +42,10 @@ export default function App() {
   const [reply, setReply] = useState('');
   const [recognitionText, setRecognitionText] = useState('');
   const [recognitionError, setRecognitionError] = useState('');
+  const [tutorInput, setTutorInput] = useState('');
+  const [tutorReply, setTutorReply] = useState('');
+  const [tutorBusy, setTutorBusy] = useState(false);
+  const [tutorError, setTutorError] = useState('');
   const [completed, setCompleted] = useState(() => loadProgress().completed || []);
   const [translationInput, setTranslationInput] = useState('');
   const [translationResult, setTranslationResult] = useState(null);
@@ -73,6 +77,44 @@ export default function App() {
         onEnd: () => {}
       });
     } catch (error) { setRecognitionError(error.message); }
+  }
+
+  async function askTutor() {
+    const question = tutorInput.trim();
+    if (!question || tutorBusy) return;
+    setTutorBusy(true); setTutorError(''); setTutorReply('');
+    try {
+      if (!window.puter?.ai?.chat) {
+        await new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-english-studio-puter]');
+          if (existing) { existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', reject, { once: true }); return; }
+          const script = document.createElement('script');
+          script.src = 'https://js.puter.com/v2/';
+          script.async = true; script.dataset.englishStudioPuter = 'true';
+          script.onload = resolve; script.onerror = () => reject(new Error('No se pudo cargar el motor de IA. Revisa internet.'));
+          document.head.appendChild(script);
+        });
+      }
+      if (!window.puter?.ai?.chat) throw new Error('El motor de IA no está disponible en este momento.');
+      const settings = getVoiceSettings();
+      const prompt = [
+        'You are English Studio, a highly capable, patient bilingual English tutor for a Spanish-speaking learner.',
+        'Understand and answer a very wide range of English: American, British, Australian, Canadian, Indian and other English varieties; formal, academic, technical, everyday and age-appropriate informal speech; contractions, phrasal verbs, idioms, slang, accents represented in text, spelling variants, abbreviations, gaming vocabulary, and mixed Spanish-English.',
+        'Do not assume a phrase is wrong just because it is regional or informal. Explain where it is used and whether it is formal, neutral or informal. If a phrase is ambiguous, give the likely meanings and ask one concise clarification only if needed.',
+        'Detect the learner’s intent. Answer questions, explain meaning, translate, continue conversations, correct writing, explain grammar, and help understand natural speech. If the learner writes imperfect English, infer the likely meaning respectfully, answer it first, then give a short correction when useful.',
+        'Mirror the language used by the learner unless they request a language. Explain in clear Spanish for Spanish messages; use accessible natural English for English messages. For English practice, adapt to level ' + studyLevel + ' and gradually increase difficulty.',
+        'For pronunciation, give practical sound guidance without pretending to hear audio unless an actual transcript is provided. Never claim certainty about an accent from text alone.',
+        'Keep the answer useful and conversational. Do not invent facts or pretend to have heard audio not provided. Use age-appropriate examples.',
+        'Learner message: ' + question
+      ].join('\n');
+      const result = await window.puter.ai.chat(prompt);
+      const answer = typeof result === 'string' ? result : result?.message?.content;
+      const clean = Array.isArray(answer) ? answer.map(part => part.text || '').join(' ') : answer;
+      if (!clean || typeof clean !== 'string') throw new Error('La IA no devolvió una respuesta. Inténtalo otra vez.');
+      setTutorReply(clean);
+      setTutorInput('');
+    } catch (error) { setTutorError(error.message || 'No se pudo obtener una respuesta. Puede haber límites del servicio.'); }
+    finally { setTutorBusy(false); }
   }
 
   function markComplete(id) {
@@ -146,6 +188,15 @@ export default function App() {
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
             <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" defaultValue={getVoiceSettings().rate} onChange={e => saveVoiceSettings({ rate: Number(e.target.value) })}/>
             <small>La calidad y los acentos dependen de las voces instaladas en el celular o la computadora. Si hay varias, el motor elige la voz inglesa disponible más adecuada.</small>
+          </div>
+          <div className="tutor-box">
+            <h3>Pregunta o conversa libremente con el tutor IA</h3>
+            <p className="muted small">Puedes escribir cualquier tipo de inglés: jerga, frases rápidas, abreviaturas, expresiones regionales o inglés formal. La IA intentará entender el sentido y explicártelo.</p>
+            <textarea value={tutorInput} onChange={e => setTutorInput(e.target.value)} rows="3" maxLength="1800" placeholder="Write anything in English… / Escribe en español o inglés…"/>
+            <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
+            {tutorError && <p className="error">{tutorError}</p>}
+            {tutorReply && <div className="tutor-reply" aria-live="polite"><strong>English Studio</strong><p>{tutorReply}</p></div>}
+            <small>El motor de IA necesita conexión y está sujeto a disponibilidad y límites del proveedor. No escribas datos privados.</small>
           </div>
           <div className="conversation-picker">{conversations.map((c, i) => <button key={c.title} className={conversationIndex === i ? 'choice selected' : 'choice'} onClick={() => { setConversationIndex(i); setReply(''); setRecognitionText(''); }}>{c.title}</button>)}</div>
           <div className="chat-bubble"><span className="bot-avatar">ES</span><div><small>ENGLISH STUDIO · {currentConversation.level}</small><p>{currentConversation.prompt}</p><button className="listen-link" onClick={() => speak(currentConversation.prompt)}><Volume2 size={15}/> Escuchar pregunta</button></div></div>
