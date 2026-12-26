@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifyVoiceGender, findAlternativeVoice, getEnglishVoices, getVoiceInventory, interpretVoiceCommand,
+  classifyVoiceGender, findAlternativeVoice, getEnglishVoices, getVoiceInventory, groupEnglishVoices, interpretVoiceCommand,
   splitSpeech, detectRequestedAccent, detectAccentFromText
 } from '../src/utils/voice.js';
 
@@ -81,4 +81,12 @@ test('splits long speech into readable chunks and strips formatting noise', () =
 
 test('does not mistake ordinary tutor questions for voice commands', () => {
   assert.equal(interpretVoiceCommand('What does hello mean?', voices, { accent: 'en-US', rate: 0.92 }), null);
+});
+
+test('groups installed English voices into feminine, masculine and unclassified lists', () => {
+  const groups = groupEnglishVoices(voices);
+  assert.deepEqual(groups.female.map(voice => voice.name), [voices[0].name, voices[1].name, voices[3].name].sort((a, b) => a.localeCompare(b)));
+  assert.deepEqual(groups.male.map(voice => voice.name), [voices[2].name]);
+  assert.deepEqual(groups.unknown.map(voice => voice.name), [voices[4].name]);
+  assert.deepEqual(groupEnglishVoices([{ name: 'Spanish', lang: 'es-ES' }]), { female: [], male: [], unknown: [] });
 });
