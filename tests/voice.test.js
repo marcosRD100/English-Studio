@@ -27,7 +27,9 @@ test('voice commands switch gender, find same-gender alternatives and slow speec
   assert.equal(feminine.settings.voiceName, voices[0].name);
   assert.equal(feminine.settings.voiceGender, 'female');
   const better = interpretVoiceCommand('¿No tienes una mejor voz?', voices, current);
-  assert.equal(better.settings.voiceName, voices[1].name);\n  const previous = interpretVoiceCommand('vuelve a tu voz anterior', voices, { ...current, voiceName: voices[1].name, previousVoiceName: voices[0].name });\n  assert.equal(previous.settings.voiceName, voices[0].name);
+  assert.equal(better.settings.voiceName, voices[1].name);
+  const previous = interpretVoiceCommand('vuelve a tu voz anterior', voices, { ...current, voiceName: voices[1].name, previousVoiceName: voices[0].name });
+  assert.equal(previous.settings.voiceName, voices[0].name);
   const slower = interpretVoiceCommand('habla más despacio', voices, current);
   assert.ok(slower.settings.rate < current.rate);
   assert.equal(interpretVoiceCommand('What does hello mean?', voices, current), null);
