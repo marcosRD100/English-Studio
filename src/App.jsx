@@ -205,7 +205,7 @@ export default function App() {
               <option value="auto">Automático · detectar pistas al conversar</option><option value="manual">Elegirlo yo</option>
             </select>
             <label className="field-label" htmlFor="voice-accent">Acento para escuchar y hablar</label>
-            <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, accentMode: 'manual', voiceName: '' })}> value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, voiceName: '' })}>
+            <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, accentMode: 'manual', voiceName: '' })}>
               <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
             </select>
             <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>
