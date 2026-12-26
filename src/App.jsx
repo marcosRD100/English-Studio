@@ -302,7 +302,8 @@ export default function App() {
             <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, accentMode: 'manual', voiceName: '' })}>
               <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
             </select>
-            <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>\n            <small role="status">{voiceInventory.matchingLanguage} voces de {voiceSettings.accent} disponibles en este dispositivo · {voiceInventory.total} voces en total. Clasificación aproximada: {voiceInventory.female} femeninas, {voiceInventory.male} masculinas y {voiceInventory.unknown} sin identificar.</small>
+            <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>
+            <small role="status">{voiceInventory.matchingLanguage} voces de {voiceSettings.accent} disponibles en este dispositivo · {voiceInventory.total} voces en total. Clasificación aproximada: {voiceInventory.female} femeninas, {voiceInventory.male} masculinas y {voiceInventory.unknown} sin identificar.</small>
             <select id="voice-choice" value={voiceSettings.voiceName} onChange={e => updateVoiceSettings({ voiceName: e.target.value })}>
               <option value="">Automática · mejor voz disponible</option>
               {availableVoices.filter(v => v.lang.toLowerCase().startsWith(voiceSettings.accent.toLowerCase())).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
