@@ -24,7 +24,7 @@ test('selects another voice with the requested language and best-effort gender',
   assert.equal(findAlternativeVoice(voices, voices[0].name, 'en-US', 'female').name, voices[1].name);
   assert.equal(findAlternativeVoice(voices, voices[0].name, 'en-US', 'male').name, voices[2].name);
   assert.equal(findAlternativeVoice(voices, voices[0].name, 'en-US', 'female').lang, 'en-US');
-  assert.equal(findAlternativeVoice(voices, voices[0].name, 'en-US', 'female'), null);
+  assert.equal(findAlternativeVoice([voices[0]], voices[0].name, 'en-US', 'female'), null);
   assert.equal(findAlternativeVoice([], '', 'en-US'), null);
 });
 
