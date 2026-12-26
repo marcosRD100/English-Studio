@@ -37,9 +37,12 @@ function chooseVoice(lang, settings) {
     const exact = all.find(v => v.name === settings.voiceName && v.lang.toLowerCase().startsWith(lang.toLowerCase()));
     if (exact) return exact;
   }
-  const candidates = all.filter(v => v.lang.toLowerCase().startsWith(lang.toLowerCase()));
-  return candidates.find(v => /natural|neural|premium|enhanced|google|microsoft/i.test(v.name))
-    || candidates.find(v => v.default) || candidates[0] || null;
+  const normalized = String(lang || 'en-US').toLowerCase();
+  const candidates = all.filter(v => v.lang.toLowerCase() === normalized);
+  const sameLanguage = all.filter(v => v.lang.toLowerCase().split('-')[0] === normalized.split('-')[0]);
+  const preferred = list => list.find(v => /natural|neural|enhanced|google|microsoft/i.test(v.name))
+    || list.find(v => v.default) || list[0] || null;
+  return preferred(candidates) || preferred(sameLanguage) || null;
 }
 function splitSpeech(text, max = 180) {
   const clean = String(text || '').replace(/[\x00-\x08]/g, '').replace(/[*#`]/g, '').trim();
@@ -92,7 +95,11 @@ export async function speak(text, options = {}) {
   activeUtterance = null;
 }
 export function stopSpeaking() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    // Some mobile browsers keep a stale utterance after cancel; reset the queue.
+    window.speechSynthesis.resume?.();
+  }
   activeUtterance = null;
 }
 export function createRecognition({ lang = 'en-US', onText, onError, onEnd } = {}) {
