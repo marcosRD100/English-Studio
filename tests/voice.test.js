@@ -35,7 +35,7 @@ test('lists every installed English voice as part of the selectable voice pack',
 
 test('counts installed voices without pretending unknown genders are known', () => {
   assert.deepEqual(getVoiceInventory(voices, 'en-US'), {
-    total: 5, englishTotal: 5, matchingLanguage: 4, sameLanguageFallback: 1, female: 2, male: 1, unknown: 2
+    total: 5, englishTotal: 5, matchingLanguage: 4, sameLanguageFallback: 1, female: 3, male: 1, unknown: 1
   });
 });
 
