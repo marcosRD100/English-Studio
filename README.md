@@ -35,3 +35,5 @@ npm install y npm run dev.
 - La interfaz React actual aún tiene conversaciones guiadas; el tutor libre con IA y la comprensión de todas las variantes del inglés requieren integrar y probar un proveedor de IA, no solo el motor de voz.
 
 - Tutor de preguntas libres integrado con Puter AI: diseñado para interpretar variantes regionales, jerga, abreviaturas, inglés formal y mensajes mezclados con español. El resultado depende del modelo y del servicio; no se garantiza comprensión perfecta ni uso ilimitado.
+
+- Voz elegible: lista las voces inglesas instaladas en el dispositivo para seleccionar una concreta; también permite elegir lectura automática de las respuestas y dictar preguntas al tutor desde el micrófono.
