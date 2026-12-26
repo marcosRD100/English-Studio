@@ -33,3 +33,5 @@ npm install y npm run dev.
 - Preferencias de voz guardadas localmente en este dispositivo.
 - Importante: la síntesis y el reconocimiento dependen del navegador, las voces instaladas, el idioma admitido y los permisos. Elegir un acento no instala una voz nueva ni garantiza una voz premium.
 - La interfaz React actual aún tiene conversaciones guiadas; el tutor libre con IA y la comprensión de todas las variantes del inglés requieren integrar y probar un proveedor de IA, no solo el motor de voz.
+
+- Tutor de preguntas libres integrado con Puter AI: diseñado para interpretar variantes regionales, jerga, abreviaturas, inglés formal y mensajes mezclados con español. El resultado depende del modelo y del servicio; no se garantiza comprensión perfecta ni uso ilimitado.
