@@ -61,6 +61,7 @@ export default function App() {
   const [pronunciationTranscript, setPronunciationTranscript] = useState('');
   const [pronunciationError, setPronunciationError] = useState('');
   const [pronunciationListening, setPronunciationListening] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef(null);
   const [studyLevel, setStudyLevel] = useState(() => loadProgress().level || 'A1');
   useEffect(() => { const old = loadProgress(); saveProgress({ ...old, completed, level: studyLevel }); }, [completed, studyLevel]);
@@ -70,6 +71,7 @@ export default function App() {
   function stopListening() {
     try { recognitionRef.current?.stop(); } catch {}
     recognitionRef.current = null;
+    setIsListening(false);
     setPronunciationListening(false);
   }
 
@@ -96,29 +98,31 @@ export default function App() {
           if (confidence !== null && confidence < 0.45) setRecognitionError('La señal se oyó poco clara. Acércate al micrófono y vuelve a intentarlo.');
         },
         onError: error => setRecognitionError('Micrófono: ' + error + '. Revisa los permisos y vuelve a intentarlo.'),
-        onEnd: () => { recognitionRef.current = null; }
+        onEnd: () => { recognitionRef.current = null; setIsListening(false); }
       });
+      setIsListening(true);
     } catch (error) { setRecognitionError(error.message); }
   }
 
   function startPronunciationListening() {
     setPronunciationError('');
     setPronunciationTranscript('');
-    setPronunciationListening(true);
     try {
       stopListening();
+      setPronunciationListening(true);
       recognitionRef.current = createRecognition({
         lang: getVoiceSettings().accent,
         onText: ({ text, final }) => { if (text) setPronunciationTranscript(text); if (final) setPronunciationListening(false); },
-        onError: error => { setPronunciationError('Micrófono: ' + error + '. Revisa los permisos y vuelve a intentarlo.'); setPronunciationListening(false); recognitionRef.current = null; },
-        onEnd: () => { setPronunciationListening(false); recognitionRef.current = null; }
+        onError: error => { setPronunciationError('Micrófono: ' + error + '. Revisa los permisos y vuelve a intentarlo.'); setPronunciationListening(false); setIsListening(false); recognitionRef.current = null; },
+        onEnd: () => { setPronunciationListening(false); setIsListening(false); recognitionRef.current = null; }
       });
-    } catch (error) { setPronunciationError(error.message || 'No se pudo iniciar el micrófono.'); setPronunciationListening(false); }
+      setIsListening(true);
+    } catch (error) { setPronunciationError(error.message || 'No se pudo iniciar el micrófono.'); setPronunciationListening(false); setIsListening(false); }
   }
 
   function startTutorListening() {
     setTutorError('');
-    try { stopListening(); recognitionRef.current = createRecognition({ lang: getVoiceSettings().accent, onText: ({ text }) => setTutorInput(text), onError: error => { setTutorError('Micrófono: ' + error + '. Revisa los permisos.'); recognitionRef.current = null; }, onEnd: () => { recognitionRef.current = null; } }); }
+    try { stopListening(); recognitionRef.current = createRecognition({ lang: getVoiceSettings().accent, onText: ({ text }) => setTutorInput(text), onError: error => { setTutorError('Micrófono: ' + error + '. Revisa los permisos.'); recognitionRef.current = null; setIsListening(false); }, onEnd: () => { recognitionRef.current = null; setIsListening(false); } }); setIsListening(true); }
     catch (error) { setTutorError(error.message || 'No se pudo iniciar el micrófono.'); }
   }
 
@@ -262,7 +266,7 @@ export default function App() {
             <h3>Pregunta o conversa libremente con el tutor IA</h3>
             <p className="muted small">Puedes escribir cualquier tipo de inglés: jerga, frases rápidas, abreviaturas, expresiones regionales o inglés formal. La IA intentará entender el sentido y explicártelo.</p>
             <textarea value={tutorInput} onChange={e => setTutorInput(e.target.value)} rows="3" maxLength="1800" placeholder="Write anything in English… / Escribe en español o inglés…"/>
-            <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening} disabled={Boolean(recognitionRef.current)}><Mic size={17}/> Dictar pregunta</button>{recognitionRef.current && <button className="secondary" onClick={stopListening}>Detener micrófono</button>}<label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
+            <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening} disabled={isListening}><Mic size={17}/> Dictar pregunta</button>{isListening && <button className="secondary" onClick={stopListening}>Detener micrófono</button>}<label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
             <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply, undefined, tutorReplyLanguage)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
             {tutorError && <p className="error">{tutorError}</p>}
             {tutorMessages.length > 0 && <div className="tutor-history" aria-live="polite" aria-label="Historial de conversación">{tutorMessages.map((message, index) => <div className={message.role === 'user' ? 'tutor-message learner' : 'tutor-message assistant'} key={index}><strong>{message.role === 'user' ? 'Tú' : 'English Studio'}</strong><p>{message.content}</p>{message.role === 'assistant' && <button className="listen-link" onClick={() => speak(message.content, undefined, tutorReplyLanguage)}><Volume2 size={14}/> Escuchar</button>}</div>)}</div>}
@@ -295,7 +299,7 @@ export default function App() {
             </div>
           </div>
           <p className="tip">{pronunciationPhrases[pronunciationIndex].tip}</p>
-          <button className="primary" onClick={startPronunciationListening} disabled={pronunciationListening || Boolean(recognitionRef.current)}><Mic size={17}/> {pronunciationListening ? 'Escuchando…' : 'Grabar mi pronunciación'}</button>{pronunciationListening && <button className="secondary" onClick={stopListening}>Detener grabación</button>}
+          <button className="primary" onClick={startPronunciationListening} disabled={pronunciationListening || isListening}><Mic size={17}/> {pronunciationListening ? 'Escuchando…' : 'Grabar mi pronunciación'}</button>{isListening && pronunciationListening && <button className="secondary" onClick={stopListening}>Detener grabación</button>}
           {pronunciationError && <p className="error">{pronunciationError}</p>}
           {pronunciationTranscript && <div className="pronunciation-result">
             <strong>Esto reconoció el micrófono:</strong>
