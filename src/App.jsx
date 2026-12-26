@@ -4,7 +4,7 @@ import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
-import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getVoiceInventory, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
+import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getEnglishVoices, getVoiceInventory, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
 import { gamingEnglish } from './data/gamingEnglish.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw, Gamepad2 } from 'lucide-react';
 
@@ -302,11 +302,11 @@ export default function App() {
             <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, accentMode: 'manual', voiceName: '' })}>
               <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
             </select>
-            <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>
-            <small role="status">{voiceInventory.matchingLanguage} voces de {voiceSettings.accent} disponibles en este dispositivo · {voiceInventory.total} voces en total; otras voces inglesas compatibles para respaldo: {voiceInventory.sameLanguageFallback}. Clasificación aproximada: {voiceInventory.female} femeninas, {voiceInventory.male} masculinas y {voiceInventory.unknown} sin identificar.</small>
-            <select id="voice-choice" value={voiceSettings.voiceName} onChange={e => updateVoiceSettings({ voiceName: e.target.value })}>
+            <label className="field-label" htmlFor="voice-choice">Paquete de voces inglesas · elige entre todas</label>
+            <small role="status">{voiceInventory.englishTotal} voces inglesas disponibles en total · {voiceInventory.matchingLanguage} para {voiceSettings.accent}. Incluye voces de otros acentos: {voiceInventory.sameLanguageFallback}. Clasificación aproximada de las voces inglesas: {voiceInventory.female} femeninas, {voiceInventory.male} masculinas y {voiceInventory.unknown} sin identificar. La lista cambia según las voces instaladas en este dispositivo.</small>
+            <select id="voice-choice" value={voiceSettings.voiceName} onChange={e => { const chosen = availableVoices.find(v => v.name === e.target.value); updateVoiceSettings({ voiceName: e.target.value, ...(chosen ? { accent: chosen.lang, accentMode: 'manual' } : {}) }); }}>
               <option value="">Automática · mejor voz disponible</option>
-              {availableVoices.filter(v => v.lang.toLowerCase().startsWith(voiceSettings.accent.toLowerCase())).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+              {getEnglishVoices(availableVoices).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
             </select>
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
             <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" value={voiceSettings.rate} onChange={e => updateVoiceSettings({ rate: Number(e.target.value) })}/>
