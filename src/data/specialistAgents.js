@@ -817,7 +817,8 @@ export const specialistAgents = [
 ];
 export function routeSpecialistAgents(message = '', limit = 3) {
  const text = String(message).toLowerCase();
- const ranked = specialistAgents.map(agent => ({agent, score: agent.keywords.reduce((n,k) => n + (text.includes(k) ? Math.max(1,k.length/5) : 0),0)})).filter(x => x.score>0).sort((a,b)=>b.score-a.score || a.agent.id.localeCompare(b.agent.id));
+ const stopWords = new Set(['a','an','the','and','or','to','of','in','on','for','is','are','am','do','does','did','you','me','my','this','that','can','could','would','please','with','from','into','it','as','at','by']);
+ const ranked = specialistAgents.map(agent => ({agent, score: agent.keywords.filter(k => k.length >= 4 && !stopWords.has(k)).reduce((n,k) => n + (text.includes(k) ? Math.max(1,k.length/5) : 0),0)})).filter(x => x.score>0).sort((a,b)=>b.score-a.score || a.agent.id.localeCompare(b.agent.id));
  const chosen = ranked.slice(0,Math.max(1,Math.min(3,Number(limit)||3))).map(x=>x.agent);
  if (!chosen.length) chosen.push({id:'general-coach',name:'Tutor general',group:'Coordinación',description:'Tutor general',instructions:'Responde con claridad, paciencia y adapta la explicación al nivel.',keywords:[]});
  return chosen;
