@@ -4,8 +4,9 @@ import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
-import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent } from './utils/voice.js';
-import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
+import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent } from './utils/voice.js';
+import { gamingEnglish } from './data/gamingEnglish.js';
+import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw, Gamepad2 } from 'lucide-react';
 
 const words = [
   { en: 'Actually', es: 'En realidad', example: 'Actually, I agree with you.' },
@@ -57,6 +58,10 @@ export default function App() {
   const [translationInput, setTranslationInput] = useState('');
   const [translationResult, setTranslationResult] = useState(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
+  const [gamingIndex, setGamingIndex] = useState(0);
+  const [gamingTranscript, setGamingTranscript] = useState('');
+  const [gamingError, setGamingError] = useState('');
+  const [gamingListening, setGamingListening] = useState(false);
   const [pronunciationIndex, setPronunciationIndex] = useState(0);
   const [pronunciationTranscript, setPronunciationTranscript] = useState('');
   const [pronunciationError, setPronunciationError] = useState('');
@@ -73,6 +78,7 @@ export default function App() {
     recognitionRef.current = null;
     setIsListening(false);
     setPronunciationListening(false);
+    setGamingListening(false);
   }
 
   const score = useMemo(() => questions.reduce((total, item, i) => total + (answers[i] === item.answer ? 1 : 0), 0), [answers]);
@@ -118,6 +124,35 @@ export default function App() {
       });
       setIsListening(true);
     } catch (error) { setPronunciationError(error.message || 'No se pudo iniciar el micrófono.'); setPronunciationListening(false); setIsListening(false); }
+  }
+
+  function startGamingListening() {
+    setGamingError('');
+    setGamingTranscript('');
+    try {
+      stopListening();
+      setGamingListening(true);
+      recognitionRef.current = createRecognition({
+        lang: getVoiceSettings().accent,
+        onText: ({ text }) => { if (text) setGamingTranscript(text); },
+        onError: error => {
+          setGamingError('Micrófono: ' + error + '. Revisa los permisos y vuelve a intentarlo.');
+          setGamingListening(false);
+          setIsListening(false);
+          recognitionRef.current = null;
+        },
+        onEnd: () => {
+          setGamingListening(false);
+          setIsListening(false);
+          recognitionRef.current = null;
+        }
+      });
+      setIsListening(true);
+    } catch (error) {
+      setGamingError(error.message || 'No se pudo iniciar el micrófono.');
+      setGamingListening(false);
+      setIsListening(false);
+    }
   }
 
   function startTutorListening() {
@@ -200,7 +235,7 @@ export default function App() {
         <nav className="tabs" aria-label="Secciones">
           {[
             ['home', 'Inicio', Brain], ['vocabulary', 'Vocabulario', BookOpen],
-            ['conversation', 'Conversación', MessageCircle], ['pronunciation', 'Pronunciación', Mic], ['translator', 'Traductor', Headphones], ['phrases', 'Expresiones', Sparkles], ['quiz', 'Práctica', CheckCircle2]
+            ['conversation', 'Conversación', MessageCircle], ['pronunciation', 'Pronunciación', Mic], ['gaming', 'Gaming English', Gamepad2], ['translator', 'Traductor', Headphones], ['phrases', 'Expresiones', Sparkles], ['quiz', 'Práctica', CheckCircle2]
           ].map(([id, label, Icon]) => <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}
         </nav>
 
@@ -213,13 +248,14 @@ export default function App() {
           </section>
           <section className="panel stats-panel">
             <h3>Tu progreso en esta sesión</h3>
-            <div className="stat-number">{completed.length}<span> / 3 actividades</span></div>
-            <div className="progress-track"><div style={{ width: (completed.length / 3 * 100) + '%' }}/></div>
+            <div className="stat-number">{completed.length}<span> / 4 actividades</span></div>
+            <div className="progress-track"><div style={{ width: (completed.length / 4 * 100) + '%' }}/></div>
             <p className="muted">Tu avance se guarda en este dispositivo.</p>
           </section>
           <section className="panel feature-card" onClick={() => setTab('vocabulary')}><BookOpen/><div><h3>Palabras útiles</h3><p>Vocabulario cotidiano y ejemplos.</p></div><span>→</span></section>
           <section className="panel feature-card" onClick={() => setTab('conversation')}><MessageCircle/><div><h3>Habla con confianza</h3><p>Situaciones comunes para practicar.</p></div><span>→</span></section>
           <section className="panel feature-card" onClick={() => setTab('quiz')}><Brain/><div><h3>Comprueba lo aprendido</h3><p>Preguntas rápidas con corrección.</p></div><span>→</span></section>
+          <section className="panel feature-card" onClick={() => setTab('gaming')}><Gamepad2/><div><h3>Inglés mientras juegas</h3><p>Frases útiles para hablar con tu equipo.</p></div><span>→</span></section>
         </div>}
 
         {tab === 'vocabulary' && <section className="panel lesson">
@@ -260,6 +296,11 @@ export default function App() {
             </select>
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
             <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" value={voiceSettings.rate} onChange={e => updateVoiceSettings({ rate: Number(e.target.value) })}/>
+            <small>Velocidad: {Number(voiceSettings.rate).toFixed(2)}×</small>
+            <label className="field-label" htmlFor="voice-pitch">Tono de la voz</label>
+            <input id="voice-pitch" type="range" min="0.8" max="1.2" step="0.05" value={voiceSettings.pitch ?? 1} onChange={e => updateVoiceSettings({ pitch: Number(e.target.value) })}/>
+            <small>El tono modifica ligeramente la voz disponible; no cambia la identidad ni crea una voz nueva.</small>
+            <div className="action-row voice-preview"><button className="secondary" onClick={() => speak("Hey! How are you doing? Let’s practice English together.", undefined, voiceSettings.accent)}><Volume2 size={16}/> Probar voz</button><button className="secondary" onClick={stopSpeech}>Detener audio</button></div>
             <small>En automático, intenta reconocer pistas regionales en tus palabras y cambia la voz de respuesta. También puedes escribir o decir «usa acento británico», «americano», «australiano», «canadiense» o «indio». No puede identificar con seguridad un acento solo por una frase corta; si no hay pistas claras, conserva el acento elegido. La voz disponible depende de tu dispositivo.</small>
           </div>
           <div className="tutor-box">
@@ -308,6 +349,35 @@ export default function App() {
           </div>}
           <p className="muted small">Importante: esta comparación usa la transcripción del navegador. No mide con precisión fonemas, entonación ni acento, y el reconocimiento puede equivocarse. No es una nota de tu capacidad para hablar.</p>
         </section>}
+        {tab === 'gaming' && <section className="panel lesson gaming-lesson">
+          <p className="eyebrow">REAL-TIME ENGLISH · PRACTICA JUGANDO</p>
+          <h2>Habla inglés mientras juegas</h2>
+          <p className="muted">Aprende expresiones cortas que puedes usar en partidas y chats de voz. Escucha, repite y compara lo que reconoce tu micrófono.</p>
+          <div className="gaming-progress"><span>Frase {gamingIndex + 1} de {gamingEnglish.length}</span><span className="tag">Nivel {gamingEnglish[gamingIndex].level}</span></div>
+          <div className="gaming-phrase">
+            <span className="card-label">SAY IT IN ENGLISH</span>
+            <strong>{gamingEnglish[gamingIndex].phrase}</strong>
+            <p>{gamingEnglish[gamingIndex].meaning}</p>
+            <small>{gamingEnglish[gamingIndex].use}</small>
+          </div>
+          <div className="action-row">
+            <button className="secondary" onClick={() => speak(gamingEnglish[gamingIndex].phrase, undefined, voiceSettings.accent)}><Volume2 size={17}/> Escuchar frase</button>
+            <button className="secondary" onClick={() => { setGamingTranscript(''); setGamingError(''); setGamingIndex((gamingIndex + 1) % gamingEnglish.length); }}>Siguiente frase →</button>
+          </div>
+          <div className="gaming-practice">
+            <h3>Tu turno: repítela en voz alta</h3>
+            <button className="primary" onClick={startGamingListening} disabled={gamingListening || isListening}><Mic size={17}/> {gamingListening ? 'Escuchando…' : 'Practicar con micrófono'}</button>
+            {gamingListening && <button className="secondary" onClick={stopListening}>Detener micrófono</button>}
+            {gamingError && <p className="error">{gamingError}</p>}
+            {gamingTranscript && <div className="pronunciation-result">
+              <strong>El micrófono reconoció:</strong>
+              <p>{gamingTranscript}</p>
+              {(() => { const result = comparePronunciation(gamingEnglish[gamingIndex].phrase, gamingTranscript); return <><div className="pronunciation-score"><strong>{result.percent}%</strong><span>coincidencia de palabras · {result.correct} de {result.total}</span></div><div className="word-comparison">{result.words.map((item, i) => <span key={i} className={item.matched ? 'word-match' : 'word-miss'}>{item.word}</span>)}</div><p className="muted small">Esto compara la transcripción, no mide fonemas ni califica tu acento. El reconocimiento puede equivocarse.</p></>; })()}
+            </div>}
+          </div>
+          <p className="tip">Reto: usa una de estas frases en una partida real. No necesitas hablar perfecto: empieza con una frase corta y clara.</p>
+          <button className="text-button" onClick={() => markComplete('gaming')}>Marcar práctica de gaming como completada</button>
+        </section>}
         {tab === 'translator' && <section className="panel lesson"><p className="eyebrow">QUICK TRANSLATOR · TRADUCTOR</p><h2>Busca una palabra</h2><p className="muted">Diccionario básico sin conexión; no sustituye un traductor completo.</p><label className="field-label" htmlFor="translate-input">Inglés o español</label><input id="translate-input" value={translationInput} onChange={e => setTranslationInput(e.target.value)} placeholder="Escribe: hello, hola, friend..." /><button className="primary" onClick={() => setTranslationResult(lookupTranslation(translationInput))}>Traducir</button>{translationResult && <div className="tip"><strong>{translationResult.text}</strong><p>{translationResult.source}</p></div>}<p className="muted small">Incluye {miniDictionary.length} equivalencias iniciales.</p></section>}
         {tab === 'phrases' && <section className="panel lesson"><p className="eyebrow">REAL-LIFE ENGLISH · INGLÉS COTIDIANO</p><h2>Expresiones naturales</h2><span className="tag">{phraseIndex + 1} / {phrasebook.length} · {phrasebook[phraseIndex].use}</span><div className="flashcard"><span className="card-label">ENGLISH</span><strong>{phrasebook[phraseIndex].en}</strong><span>{phrasebook[phraseIndex].es}</span><p>{phrasebook[phraseIndex].example}</p></div><div className="action-row"><button className="secondary" onClick={() => speak(phrasebook[phraseIndex].en)}><Volume2 size={17}/> Escuchar</button><button className="secondary" onClick={() => setPhraseIndex((phraseIndex + 1) % phrasebook.length)}>Siguiente expresión →</button></div><p className="tip">Las expresiones informales dependen del contexto y no siempre son apropiadas en situaciones formales.</p></section>}
         {tab === 'quiz' && <section className="panel lesson">
@@ -317,7 +387,7 @@ export default function App() {
           <button className="text-button" onClick={() => markComplete('quiz')}>Marcar práctica como completada</button>
         </section>}
       </main>
-      <footer><div className="footer-brand">English Studio</div><p>Aprender inglés puede ser sencillo si practicas un poco cada día.</p><p className="small muted">Versión inicial · Las funciones de voz dependen de tu navegador y dispositivo.</p></footer>
+      <footer><div className="footer-brand">English Studio</div><p>Aprender inglés puede ser sencillo si practicas un poco cada día.</p><p className="small muted">Las funciones de voz dependen de las voces y permisos disponibles en tu dispositivo.</p></footer>
     </div>
   );
 }
