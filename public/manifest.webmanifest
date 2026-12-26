@@ -1,0 +1,19 @@
+{
+  "name": "English Studio",
+  "short_name": "English Studio",
+  "description": "Practica inglés con conversación, vocabulario y pronunciación.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#171d3d",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
