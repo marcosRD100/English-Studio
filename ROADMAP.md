@@ -7,7 +7,7 @@
 - Vocabulario inicial, expresiones cotidianas, ejercicios de opción múltiple y práctica de gaming English.
 - Conversaciones guiadas y tutor de texto conectado a Puter AI desde el navegador.
 - Lectura de texto con las voces instaladas en el dispositivo y dictado cuando el navegador lo admite.
-- Selector de acento, velocidad, tono y voz del sistema; comandos de voz para cambiar opciones.
+- Selector de acento, velocidad y tono; voces inglesas agrupadas por etiquetas femeninas, masculinas y no clasificadas; muestra de reproducción de la voz elegida y comandos de voz para cambiar opciones. La clasificación por género es orientativa y depende del nombre de cada voz del sistema.
 - Comparación de palabras reconocidas en ejercicios de pronunciación. No es una medición fonética.
 - Diccionario básico sin conexión con búsqueda inglés-español y español-inglés.
 - Historial del tutor y progreso guardados localmente en el navegador.
@@ -32,7 +32,7 @@
 ### Prioridad 2 — Conversación y voz
 - Conversación de voz de ida y vuelta con streaming, detección de turnos e interrupción natural.
 - Evaluación fonética real de pronunciación, ritmo y entonación; no confundirla con coincidencia de texto.
-- Voces neuronales de calidad con selección de género/acento solo cuando el proveedor lo permita.
+- Integrar un paquete real de voces neuronales de calidad (no solo las voces instaladas por el sistema), con selección de género/acento y proveedor claramente identificado.
 - Fallback claro si el navegador no soporta SpeechRecognition o no tiene una voz compatible.
 - Probar permisos, cancelación, reproducción larga y cambio de voz en Android y Windows.
 
