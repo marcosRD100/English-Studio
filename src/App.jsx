@@ -226,6 +226,11 @@ export default function App() {
         {tab === 'conversation' && <section className="panel lesson">
           <p className="eyebrow">SPEAKING · HABLAR</p><h2>Practica una conversación</h2>
           <div className="voice-settings">
+            <label className="field-label" htmlFor="study-level">Tu nivel de inglés (ajusta cuando avances)</label>
+            <select id="study-level" value={studyLevel} onChange={e => setStudyLevel(e.target.value)}>
+              <option value="A1">A1 · Principiante</option><option value="A2">A2 · Básico</option><option value="B1">B1 · Intermedio</option><option value="B2">B2 · Intermedio alto</option><option value="C1">C1 · Avanzado</option><option value="C2">C2 · Dominio muy alto</option>
+            </select>
+            <small>Este nivel adapta la dificultad del tutor. No se convierte automáticamente desde el número de nivel de Open English.</small>
             <label className="field-label" htmlFor="voice-mode">Cómo elegir el acento</label>
             <select id="voice-mode" value={voiceSettings.accentMode || 'auto'} onChange={e => updateVoiceSettings({ accentMode: e.target.value, voiceName: '' })}>
               <option value="auto">Automático · detectar pistas al conversar</option><option value="manual">Elegirlo yo</option>
