@@ -3,6 +3,7 @@ import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
+import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
 import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent } from './utils/voice.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
@@ -45,6 +46,7 @@ export default function App() {
   const [recognitionError, setRecognitionError] = useState('');
   const [tutorInput, setTutorInput] = useState('');
   const [tutorReply, setTutorReply] = useState('');
+  const [tutorMessages, setTutorMessages] = useState(() => loadTutorHistory());
   const [tutorBusy, setTutorBusy] = useState(false);
   const [tutorError, setTutorError] = useState('');
   const [availableVoices, setAvailableVoices] = useState(() => getVoices());
@@ -141,13 +143,16 @@ export default function App() {
         'Mirror the language used by the learner unless they request a language. Explain in clear Spanish for Spanish messages; use accessible natural English for English messages. For English practice, adapt to level ' + studyLevel + ' and gradually increase difficulty.',
         'For pronunciation, give practical sound guidance without pretending to hear audio unless an actual transcript is provided. Never claim certainty about an accent from text alone.',
         'Keep the answer useful and conversational. Do not invent facts or pretend to have heard audio not provided. Use age-appropriate examples.',
-        'Learner message: ' + question
+        'Recent conversation (oldest first):\\n' + tutorMessages.slice(-12).map(message => (message.role === 'user' ? 'Learner: ' : 'Tutor: ') + message.content).join('\\n') + '\\nLearner message: ' + question
       ].join('\n');
       const result = await window.puter.ai.chat(prompt);
       const answer = typeof result === 'string' ? result : result?.message?.content;
       const clean = Array.isArray(answer) ? answer.map(part => part.text || '').join(' ') : answer;
       if (!clean || typeof clean !== 'string') throw new Error('La IA no devolvió una respuesta. Inténtalo otra vez.');
       setTutorReply(clean);
+      const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: clean }].slice(-40);
+      setTutorMessages(updatedMessages);
+      saveTutorHistory(updatedMessages);
       const spanishInput = /[¿¡ñáéíóú]/i.test(question) || /\b(que|como|cuando|donde|por|para|hola|gracias|significa|traduce|explica)\b/i.test(question);
       const replyLanguage = spanishInput ? 'es-ES' : detectedAccent;
       setTutorReplyLanguage(replyLanguage);
@@ -245,7 +250,8 @@ export default function App() {
             <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening}><Mic size={17}/> Dictar pregunta</button><label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
             <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply, undefined, tutorReplyLanguage)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
             {tutorError && <p className="error">{tutorError}</p>}
-            {tutorReply && <div className="tutor-reply" aria-live="polite"><strong>English Studio</strong><p>{tutorReply}</p></div>}
+            {tutorMessages.length > 0 && <div className="tutor-history" aria-live="polite" aria-label="Historial de conversación">{tutorMessages.map((message, index) => <div className={message.role === 'user' ? 'tutor-message learner' : 'tutor-message assistant'} key={index}><strong>{message.role === 'user' ? 'Tú' : 'English Studio'}</strong><p>{message.content}</p>{message.role === 'assistant' && <button className="listen-link" onClick={() => speak(message.content, undefined, tutorReplyLanguage)}><Volume2 size={14}/> Escuchar</button>}</div>)}</div>}
+            {tutorMessages.length > 0 && <button className="text-button" onClick={() => { clearTutorHistory(); setTutorMessages([]); setTutorReply(''); }}>Borrar historial de este dispositivo</button>}
             <small>El motor de IA necesita conexión y está sujeto a disponibilidad y límites del proveedor. No escribas datos privados.</small>
           </div>
           <div className="conversation-picker">{conversations.map((c, i) => <button key={c.title} className={conversationIndex === i ? 'choice selected' : 'choice'} onClick={() => { setConversationIndex(i); setReply(''); setRecognitionText(''); }}>{c.title}</button>)}</div>
