@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
-import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices } from './utils/voice.js';
+import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings } from './utils/voice.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const words = [
