@@ -52,3 +52,13 @@ La pestaña **Pronunciación** ofrece frases graduadas, audio de referencia, dic
 
 ### Criterio de integración
 Solo se incorporarán módulos cuando sean compatibles con React/Vite, tengan licencia clara, no exijan servicios caros o modelos demasiado pesados para el equipo de desarrollo, protejan los datos y pasen compilación y pruebas. No se importarán proyectos completos ni se afirmará que una función está probada hasta que el flujo de CI lo confirme.
+
+## Mejoras añadidas en esta continuación (26-12-2026)
+- El tutor conserva hasta 40 mensajes recientes en el almacenamiento local del navegador y usa los últimos 12 turnos como contexto para responder con continuidad. El historial se puede borrar desde la propia página. Si continúas una charla, ese contexto se envía al proveedor de IA elegido; evita escribir información privada.
+- Selector de nivel A1–C2 para adaptar la dificultad del tutor. Este selector es independiente del número de nivel de Open English: no se asume una equivalencia automática.
+- Base PWA para instalar la aplicación desde un navegador compatible: manifiesto, icono SVG y registro del service worker en producción.
+- Caché de la estructura básica para facilitar la apertura de la página cuando se pierde la conexión. El tutor IA y los servicios de traducción siguen necesitando internet; no se promete funcionamiento completo sin conexión.
+- El flujo de GitHub Actions ejecutó correctamente `npm install` y `npm run build` para el commit de historial del tutor. Los cambios PWA posteriores tienen ejecuciones de CI en curso; deben confirmarse antes de dar por terminada la validación.
+
+## Pendiente de integración
+El archivo HTML V4 compartido en la conversación contiene módulos adicionales (conversación continua por turnos, traductor, examen, tarjetas, gramática y comprensión auditiva). La versión React actual todavía no integra todos esos módulos; se deben incorporar y probar por partes para no romper la experiencia móvil ni duplicar funciones.
