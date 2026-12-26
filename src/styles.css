@@ -4,3 +4,11 @@
 .voice-settings select,.voice-settings input[type=range]{display:block;width:100%;max-width:100%;margin:8px 0 14px}
 .voice-settings small{display:block;color:#778397;line-height:1.5}
 @media(max-width:600px){.voice-settings{padding:13px}.voice-settings select{min-height:44px}}
+
+.tutor-box{margin:18px 0 22px;padding:18px;border:1px solid #dcdafa;border-radius:16px;background:linear-gradient(145deg,#faf9ff,#f3f7ff)}
+.tutor-box h3{font:700 17px Manrope;margin:0 0 8px;color:#29294c}
+.tutor-box textarea{margin:10px 0}
+.tutor-box .primary:disabled{opacity:.55;cursor:wait}
+.tutor-reply{margin-top:14px;padding:15px;border-radius:12px;background:#fff;border:1px solid #e5e8f1;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.tutor-reply p{margin:8px 0 0}
+.tutor-box>small{display:block;margin-top:10px;color:#778397;line-height:1.5}
