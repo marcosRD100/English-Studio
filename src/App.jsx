@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
-import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings } from './utils/voice.js';
+import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices } from './utils/voice.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const words = [
@@ -46,12 +46,15 @@ export default function App() {
   const [tutorReply, setTutorReply] = useState('');
   const [tutorBusy, setTutorBusy] = useState(false);
   const [tutorError, setTutorError] = useState('');
+  const [availableVoices, setAvailableVoices] = useState(() => getVoices());
+  const [autoSpeak, setAutoSpeak] = useState(false);
   const [completed, setCompleted] = useState(() => loadProgress().completed || []);
   const [translationInput, setTranslationInput] = useState('');
   const [translationResult, setTranslationResult] = useState(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [studyLevel, setStudyLevel] = useState(() => loadProgress().level || 'A1');
   useEffect(() => { const old = loadProgress(); saveProgress({ ...old, completed, level: studyLevel }); }, [completed, studyLevel]);
+  useEffect(() => { const refresh = () => setAvailableVoices(getVoices()); refresh(); if ('speechSynthesis' in window) window.speechSynthesis.addEventListener('voiceschanged', refresh); return () => { if ('speechSynthesis' in window) window.speechSynthesis.removeEventListener('voiceschanged', refresh); }; }, []);
 
   const score = useMemo(() => questions.reduce((total, item, i) => total + (answers[i] === item.answer ? 1 : 0), 0), [answers]);
   const currentWord = words[wordIndex];
@@ -77,6 +80,12 @@ export default function App() {
         onEnd: () => {}
       });
     } catch (error) { setRecognitionError(error.message); }
+  }
+
+  function startTutorListening() {
+    setTutorError('');
+    try { createRecognition({ lang: getVoiceSettings().accent, onText: ({ text }) => setTutorInput(text), onError: error => setTutorError('Micrófono: ' + error + '. Revisa los permisos.'), onEnd: () => {} }); }
+    catch (error) { setTutorError(error.message || 'No se pudo iniciar el micrófono.'); }
   }
 
   async function askTutor() {
@@ -113,6 +122,7 @@ export default function App() {
       if (!clean || typeof clean !== 'string') throw new Error('La IA no devolvió una respuesta. Inténtalo otra vez.');
       setTutorReply(clean);
       setTutorInput('');
+      if (autoSpeak) speak(clean);
     } catch (error) { setTutorError(error.message || 'No se pudo obtener una respuesta. Puede haber límites del servicio.'); }
     finally { setTutorBusy(false); }
   }
@@ -185,6 +195,11 @@ export default function App() {
             <select id="voice-accent" defaultValue={getVoiceSettings().accent} onChange={e => saveVoiceSettings({ accent: e.target.value, voiceName: '' })}>
               <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
             </select>
+            <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>
+            <select id="voice-choice" value={getVoiceSettings().voiceName} onChange={e => saveVoiceSettings({ voiceName: e.target.value })}>
+              <option value="">Automática · mejor voz disponible</option>
+              {availableVoices.filter(v => v.lang.toLowerCase().startsWith(getVoiceSettings().accent.toLowerCase())).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+            </select>
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
             <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" defaultValue={getVoiceSettings().rate} onChange={e => saveVoiceSettings({ rate: Number(e.target.value) })}/>
             <small>La calidad y los acentos dependen de las voces instaladas en el celular o la computadora. Si hay varias, el motor elige la voz inglesa disponible más adecuada.</small>
@@ -193,6 +208,7 @@ export default function App() {
             <h3>Pregunta o conversa libremente con el tutor IA</h3>
             <p className="muted small">Puedes escribir cualquier tipo de inglés: jerga, frases rápidas, abreviaturas, expresiones regionales o inglés formal. La IA intentará entender el sentido y explicártelo.</p>
             <textarea value={tutorInput} onChange={e => setTutorInput(e.target.value)} rows="3" maxLength="1800" placeholder="Write anything in English… / Escribe en español o inglés…"/>
+            <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening}><Mic size={17}/> Dictar pregunta</button><label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
             <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
             {tutorError && <p className="error">{tutorError}</p>}
             {tutorReply && <div className="tutor-reply" aria-live="polite"><strong>English Studio</strong><p>{tutorReply}</p></div>}
@@ -207,7 +223,7 @@ export default function App() {
           {recognitionText && <p className="recognition">Reconocido: {recognitionText}</p>}
           {recognitionError && <p className="error">{recognitionError}</p>}
           <p className="muted small">La voz usa el servicio disponible en tu dispositivo. El reconocimiento de voz puede variar según navegador, ruido y micrófono.</p>
-          <p className="muted small">Esta versión permite practicar con preguntas guiadas; todavía no incluye conversación libre con IA ni corrección automática.</p>
+
           <button className="text-button" onClick={() => markComplete('conversation')}>Marcar conversación como completada</button>
         </section>}
 
