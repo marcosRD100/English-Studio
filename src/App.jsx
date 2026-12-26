@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import { phrasebook, miniDictionary } from './data/phrasebook.js';
+import { loadProgress, saveProgress } from './utils/progress.js';
+import { lookupTranslation } from './utils/translate.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const words = [
@@ -43,7 +46,12 @@ export default function App() {
   const [reply, setReply] = useState('');
   const [recognitionText, setRecognitionText] = useState('');
   const [recognitionError, setRecognitionError] = useState('');
-  const [completed, setCompleted] = useState([]);
+  const [completed, setCompleted] = useState(() => loadProgress().completed || []);
+  const [translationInput, setTranslationInput] = useState('');
+  const [translationResult, setTranslationResult] = useState(null);
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [studyLevel, setStudyLevel] = useState(() => loadProgress().level || 'A1');
+  useEffect(() => { const old = loadProgress(); saveProgress({ ...old, completed, level: studyLevel }); }, [completed, studyLevel]);
 
   const score = useMemo(() => questions.reduce((total, item, i) => total + (answers[i] === item.answer ? 1 : 0), 0), [answers]);
   const currentWord = words[wordIndex];
@@ -88,7 +96,7 @@ export default function App() {
         <nav className="tabs" aria-label="Secciones">
           {[
             ['home', 'Inicio', Brain], ['vocabulary', 'Vocabulario', BookOpen],
-            ['conversation', 'Conversación', MessageCircle], ['quiz', 'Práctica', CheckCircle2]
+            ['conversation', 'Conversación', MessageCircle], ['translator', 'Traductor', Headphones], ['phrases', 'Expresiones', Sparkles], ['quiz', 'Práctica', CheckCircle2]
           ].map(([id, label, Icon]) => <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}
         </nav>
 
@@ -103,7 +111,7 @@ export default function App() {
             <h3>Tu progreso en esta sesión</h3>
             <div className="stat-number">{completed.length}<span> / 3 actividades</span></div>
             <div className="progress-track"><div style={{ width: (completed.length / 3 * 100) + '%' }}/></div>
-            <p className="muted">El progreso se mantiene mientras esta página esté abierta.</p>
+            <p className="muted">Tu avance se guarda en este dispositivo.</p>
           </section>
           <section className="panel feature-card" onClick={() => setTab('vocabulary')}><BookOpen/><div><h3>Palabras útiles</h3><p>Vocabulario cotidiano y ejemplos.</p></div><span>→</span></section>
           <section className="panel feature-card" onClick={() => setTab('conversation')}><MessageCircle/><div><h3>Habla con confianza</h3><p>Situaciones comunes para practicar.</p></div><span>→</span></section>
@@ -139,6 +147,8 @@ export default function App() {
           <button className="text-button" onClick={() => markComplete('conversation')}>Marcar conversación como completada</button>
         </section>}
 
+        {tab === 'translator' && <section className="panel lesson"><p className="eyebrow">QUICK TRANSLATOR · TRADUCTOR</p><h2>Busca una palabra</h2><p className="muted">Diccionario básico sin conexión; no sustituye un traductor completo.</p><label className="field-label" htmlFor="translate-input">Inglés o español</label><input id="translate-input" value={translationInput} onChange={e => setTranslationInput(e.target.value)} placeholder="Escribe: hello, hola, friend..." /><button className="primary" onClick={() => setTranslationResult(lookupTranslation(translationInput))}>Traducir</button>{translationResult && <div className="tip"><strong>{translationResult.text}</strong><p>{translationResult.source}</p></div>}<p className="muted small">Incluye {miniDictionary.length} equivalencias iniciales.</p></section>}
+        {tab === 'phrases' && <section className="panel lesson"><p className="eyebrow">REAL-LIFE ENGLISH · INGLÉS COTIDIANO</p><h2>Expresiones naturales</h2><span className="tag">{phraseIndex + 1} / {phrasebook.length} · {phrasebook[phraseIndex].use}</span><div className="flashcard"><span className="card-label">ENGLISH</span><strong>{phrasebook[phraseIndex].en}</strong><span>{phrasebook[phraseIndex].es}</span><p>{phrasebook[phraseIndex].example}</p></div><div className="action-row"><button className="secondary" onClick={() => speak(phrasebook[phraseIndex].en)}><Volume2 size={17}/> Escuchar</button><button className="secondary" onClick={() => setPhraseIndex((phraseIndex + 1) % phrasebook.length)}>Siguiente expresión →</button></div><p className="tip">Las expresiones informales dependen del contexto y no siempre son apropiadas en situaciones formales.</p></section>}
         {tab === 'quiz' && <section className="panel lesson">
           <p className="eyebrow">QUICK CHECK · REPASO</p><h2>Comprueba lo que sabes</h2>
           {questions.map((item, i) => <div className="question" key={item.q}><h3>{i + 1}. {item.q}</h3><div className="options">{item.options.map((option, j) => <button key={option} className={answers[i] === j ? 'option chosen' : 'option'} onClick={() => setAnswers(prev => ({ ...prev, [i]: j }))}>{option}</button>)}</div>{answers[i] !== undefined && <p className={answers[i] === item.answer ? 'correct' : 'incorrect'}>{answers[i] === item.answer ? '¡Correcto!' : 'Inténtalo de nuevo.'}</p>}</div>)}
