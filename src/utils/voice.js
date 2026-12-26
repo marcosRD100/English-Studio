@@ -120,3 +120,58 @@ export function createRecognition({ lang = 'en-US', onText, onError, onEnd } = {
   recognition.start();
   return recognition;
 }
+
+
+// Best-effort voice classification from public voice names. Device voice metadata
+// is inconsistent, so unknown voices are never falsely labelled.
+export function classifyVoiceGender(voice) {
+  const name = String(voice?.name || '').toLowerCase();
+  if (/\b(jenny|aria|zira|sara|samantha|victoria|karen|moira|tessa|ava|susan|female|woman)\b/.test(name)) return 'female';
+  if (/\b(guy|david|mark|james|daniel|alex|fred|tom|george|christopher|eric|male|man)\b/.test(name)) return 'male';
+  return 'unknown';
+}
+
+export function findAlternativeVoice(voices, currentName, lang, gender = 'any') {
+  const language = String(lang || 'en-US').toLowerCase().split('-')[0];
+  const candidates = voices.filter(voice =>
+    String(voice.lang || '').toLowerCase().split('-')[0] === language &&
+    (gender === 'any' || classifyVoiceGender(voice) === gender)
+  );
+  if (!candidates.length) return null;
+  const currentIndex = candidates.findIndex(voice => voice.name === currentName);
+  return candidates[(currentIndex + 1) % candidates.length];
+}
+
+export function interpretVoiceCommand(text, voices, settings) {
+  const value = String(text || '').toLowerCase();
+  const current = voices.find(voice => voice.name === settings.voiceName) ||
+    chooseVoice(settings.accent, settings);
+  const currentGender = classifyVoiceGender(current);
+  const asksFemale = /\b(voz|voice)?\s*(femenina|mujer|female|woman)\b/.test(value) ||
+    /\b(cambia|change|switch|pon|usa)\b.{0,24}\b(femenina|mujer|female|woman)\b/.test(value);
+  const asksMale = /\b(voz|voice)?\s*(masculina|hombre|male|man)\b/.test(value) ||
+    /\b(cambia|change|switch|pon|usa)\b.{0,24}\b(masculina|hombre|male|man)\b/.test(value);
+  const asksBetter = /\b(mejor|mejor[eé]s|better|otra voz|another voice|cambia de voz|change your voice|switch voice)\b/.test(value);
+  const asksSlower = /\b(m[aá]s despacio|m[aá]s lento|slower|slow down)\b/.test(value);
+  const asksFaster = /\b(m[aá]s r[aá]pido|faster|speed up)\b/.test(value);
+  if (!asksFemale && !asksMale && !asksBetter && !asksSlower && !asksFaster) return null;
+
+  if (asksSlower || asksFaster) {
+    const rate = Math.max(0.65, Math.min(1.2, (Number(settings.rate) || 0.92) + (asksSlower ? -0.12 : 0.12)));
+    return { settings: { rate }, message: asksSlower ? 'Sure. I’ll speak more slowly.' : 'Sure. I’ll speak a little faster.' };
+  }
+
+  const targetGender = asksFemale ? 'female' : asksMale ? 'male' : currentGender;
+  const alternative = findAlternativeVoice(voices, current?.name || settings.voiceName, settings.accent, targetGender);
+  if (!alternative) {
+    const label = targetGender === 'female' ? 'femenina' : targetGender === 'male' ? 'masculina' : 'del mismo tipo';
+    return { settings: {}, message: 'No encuentro otra voz ' + label + ' compatible en este dispositivo. Prueba instalar más voces de inglés en los ajustes del sistema o usa otro navegador.' };
+  }
+  const genderChanged = targetGender !== 'unknown' && targetGender !== currentGender;
+  return {
+    settings: { voiceName: alternative.name, voiceGender: targetGender },
+    message: genderChanged
+      ? (targetGender === 'female' ? 'Of course. I’ve switched to a feminine voice.' : 'Of course. I’ve switched to a masculine voice.')
+      : 'Sure. I’ll try another voice of the same type.'
+  };
+}
