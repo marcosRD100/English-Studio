@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classifyVoiceGender, findAlternativeVoice, getVoiceInventory, interpretVoiceCommand,
+  classifyVoiceGender, findAlternativeVoice, getEnglishVoices, getVoiceInventory, interpretVoiceCommand,
   splitSpeech, detectRequestedAccent, detectAccentFromText
 } from '../src/utils/voice.js';
 
@@ -28,9 +28,14 @@ test('selects another voice with the requested language and best-effort gender',
   assert.equal(findAlternativeVoice([], '', 'en-US'), null);
 });
 
+test('lists every installed English voice as part of the selectable voice pack', () => {
+  assert.deepEqual(getEnglishVoices(voices).map(voice => voice.name), voices.map(voice => voice.name));
+  assert.equal(getEnglishVoices([{ name: 'Spanish', lang: 'es-ES' }, ...voices]).length, 5);
+});
+
 test('counts installed voices without pretending unknown genders are known', () => {
   assert.deepEqual(getVoiceInventory(voices, 'en-US'), {
-    total: 5, matchingLanguage: 4, sameLanguageFallback: 1, female: 2, male: 1, unknown: 1
+    total: 5, englishTotal: 5, matchingLanguage: 4, sameLanguageFallback: 1, female: 2, male: 1, unknown: 2
   });
 });
 
