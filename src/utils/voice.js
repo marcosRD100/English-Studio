@@ -1,5 +1,9 @@
 // Voice engine for English Studio. Uses browser/device speech services only.
 const DEFAULTS = { accent: 'en-US', accentMode: 'auto', rate: 0.92, pitch: 1, voiceName: '' };
+const clamp = (value, min, max, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+};
 
 const ACCENT_PATTERNS = [
   ['en-GB', /\b(lift|lorry|flat|queue|colour|favourite|centre|mum|rubbish|holiday|cheers)\b/i],
@@ -22,14 +26,28 @@ export function detectRequestedAccent(text) {
   return null;
 }
 export function getVoiceSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('es-voice-settings') || '{}') }; }
-  catch { return DEFAULTS; }
+  try {
+    const stored = JSON.parse(globalThis.localStorage?.getItem('es-voice-settings') || '{}');
+    return { ...DEFAULTS, ...stored };
+  } catch { return { ...DEFAULTS }; }
 }
 export function saveVoiceSettings(settings) {
-  try { localStorage.setItem('es-voice-settings', JSON.stringify({ ...getVoiceSettings(), ...settings })); } catch {}
+  try { globalThis.localStorage?.setItem('es-voice-settings', JSON.stringify({ ...getVoiceSettings(), ...settings })); } catch {}
 }
 export function getVoices() {
-  return 'speechSynthesis' in window ? window.speechSynthesis.getVoices() : [];
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  try { return window.speechSynthesis.getVoices() || []; } catch { return []; }
+}
+export function getVoiceInventory(voices = getVoices(), lang = 'en-US') {
+  const language = String(lang || 'en-US').toLowerCase().split('-')[0];
+  const matching = voices.filter(voice => String(voice.lang || '').toLowerCase().split('-')[0] === language);
+  return {
+    total: voices.length,
+    matchingLanguage: matching.length,
+    female: matching.filter(voice => classifyVoiceGender(voice) === 'female').length,
+    male: matching.filter(voice => classifyVoiceGender(voice) === 'male').length,
+    unknown: matching.filter(voice => classifyVoiceGender(voice) === 'unknown').length
+  };
 }
 function chooseVoice(lang, settings) {
   const all = getVoices();
@@ -44,15 +62,16 @@ function chooseVoice(lang, settings) {
     || list.find(v => v.default) || list[0] || null;
   return preferred(candidates) || preferred(sameLanguage) || null;
 }
-function splitSpeech(text, max = 180) {
+export function splitSpeech(text, max = 180) {
+  const limit = clamp(max, 40, 500, 180);
   const clean = String(text || '').replace(/[\x00-\x08]/g, '').replace(/[*#`]/g, '').trim();
   const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
   const chunks = [];
   for (const sentence of sentences) {
     let rest = sentence.trim();
-    while (rest.length > max) {
-      let cut = Math.max(rest.lastIndexOf(', ', max), rest.lastIndexOf('; ', max), rest.lastIndexOf(' ', max));
-      if (cut < 70) cut = max;
+    while (rest.length > limit) {
+      let cut = Math.max(rest.lastIndexOf(', ', limit), rest.lastIndexOf('; ', limit), rest.lastIndexOf(' ', limit));
+      if (cut < Math.min(70, limit * 0.4)) cut = limit;
       chunks.push(rest.slice(0, cut).trim());
       rest = rest.slice(cut).trim();
     }
@@ -61,48 +80,83 @@ function splitSpeech(text, max = 180) {
   return chunks;
 }
 let activeUtterance = null;
+let activeResolve = null;
+let speechRequestId = 0;
+function cancelActiveSpeech() {
+  speechRequestId += 1;
+  if (activeUtterance) {
+    activeUtterance.onend = null;
+    activeUtterance.onerror = null;
+    activeUtterance = null;
+  }
+  const resolve = activeResolve;
+  activeResolve = null;
+  resolve?.();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); window.speechSynthesis.resume?.(); } catch {}
+  }
+}
+async function waitForVoices(synth) {
+  if (synth.getVoices().length) return;
+  await new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      synth.removeEventListener?.('voiceschanged', finish);
+      resolve();
+    };
+    const timeout = setTimeout(finish, 1000);
+    synth.addEventListener?.('voiceschanged', finish, { once: true });
+  });
+}
 export async function speak(text, options = {}) {
-  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
     throw new Error('Este navegador no ofrece lectura por voz.');
   }
-  const settings = { ...getVoiceSettings(), ...options };
-  const lang = options.lang || settings.accent || 'en-US';
   const chunks = splitSpeech(text);
   if (!chunks.length) return;
+  cancelActiveSpeech();
+  const requestId = speechRequestId;
+  const settings = { ...getVoiceSettings(), ...options };
+  const lang = options.lang || settings.accent || 'en-US';
   const synth = window.speechSynthesis;
-  synth.cancel();
-  await new Promise(resolve => {
-    if (synth.getVoices().length) resolve();
-    else {
-      const timeout = setTimeout(resolve, 900);
-      synth.addEventListener('voiceschanged', () => { clearTimeout(timeout); resolve(); }, { once: true });
-    }
-  });
+  await waitForVoices(synth);
+  if (requestId !== speechRequestId) return;
   const voice = chooseVoice(lang, settings);
   for (const chunk of chunks) {
+    if (requestId !== speechRequestId) return;
     await new Promise((resolve, reject) => {
-      const utterance = new SpeechSynthesisUtterance(chunk);
+      const utterance = new window.SpeechSynthesisUtterance(chunk);
+      let settled = false;
+      const finish = error => {
+        if (settled) return;
+        settled = true;
+        if (activeUtterance === utterance) activeUtterance = null;
+        if (activeResolve === finishResolve) activeResolve = null;
+        if (error) reject(error); else resolve();
+      };
+      const finishResolve = () => finish();
       activeUtterance = utterance;
+      activeResolve = finishResolve;
       utterance.lang = lang;
-      utterance.rate = Math.min(1.25, Math.max(0.65, Number(settings.rate) || 0.92));
-      utterance.pitch = Math.min(1.25, Math.max(0.75, Number(settings.pitch) || 1));
+      utterance.rate = clamp(settings.rate, 0.65, 1.25, 0.92);
+      utterance.pitch = clamp(settings.pitch, 0.75, 1.25, 1);
       if (voice) utterance.voice = voice;
-      utterance.onend = resolve;
-      utterance.onerror = event => event.error === 'canceled' || event.error === 'interrupted' ? resolve() : reject(new Error(event.error || 'Error de voz'));
-      synth.speak(utterance);
+      utterance.onend = () => finish();
+      utterance.onerror = event => {
+        if (event.error === 'canceled' || event.error === 'interrupted') finish();
+        else finish(new Error(event.error || 'Error de voz'));
+      };
+      try { synth.speak(utterance); }
+      catch (error) { finish(error); }
     });
   }
-  activeUtterance = null;
 }
-export function stopSpeaking() {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    // Some mobile browsers keep a stale utterance after cancel; reset the queue.
-    window.speechSynthesis.resume?.();
-  }
-  activeUtterance = null;
-}
+export function stopSpeaking() { cancelActiveSpeech(); }
 export function createRecognition({ lang = 'en-US', onText, onError, onEnd } = {}) {
+  if (typeof window === 'undefined') throw new Error('El reconocimiento de voz necesita un navegador.');
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) throw new Error('Este navegador no admite reconocimiento de voz. Prueba Chrome actualizado.');
   const recognition = new Recognition();
@@ -112,25 +166,24 @@ export function createRecognition({ lang = 'en-US', onText, onError, onEnd } = {
   recognition.continuous = false;
   recognition.onresult = event => {
     const result = event.results[event.results.length - 1];
+    if (!result) return;
     const best = Array.from(result).sort((a, b) => (b.confidence || 0) - (a.confidence || 0))[0];
     onText?.({ text: best?.transcript || '', confidence: best?.confidence ?? null, final: result.isFinal });
   };
   recognition.onerror = event => onError?.(event.error);
   recognition.onend = () => onEnd?.();
-  recognition.start();
+  try { recognition.start(); }
+  catch (error) { throw new Error(error.message || 'No se pudo iniciar el micrófono.'); }
   return recognition;
 }
 
-
-// Best-effort voice classification from public voice names. Device voice metadata
-// is inconsistent, so unknown voices are never falsely labelled.
+// Browser voice gender is not standardized. Name matching is only a best-effort hint.
 export function classifyVoiceGender(voice) {
   const name = String(voice?.name || '').toLowerCase();
   if (/\b(jenny|aria|zira|sara|samantha|victoria|karen|moira|tessa|ava|susan|female|woman)\b/.test(name)) return 'female';
   if (/\b(guy|david|mark|james|daniel|alex|fred|tom|george|christopher|eric|male|man)\b/.test(name)) return 'male';
   return 'unknown';
 }
-
 export function findAlternativeVoice(voices, currentName, lang, gender = 'any') {
   const language = String(lang || 'en-US').toLowerCase().split('-')[0];
   const candidates = voices.filter(voice =>
@@ -139,38 +192,31 @@ export function findAlternativeVoice(voices, currentName, lang, gender = 'any') 
   );
   if (!candidates.length) return null;
   const currentIndex = candidates.findIndex(voice => voice.name === currentName);
+  if (candidates.length === 1) return candidates[0].name === currentName ? null : candidates[0];
   return candidates[(currentIndex + 1) % candidates.length];
 }
-
 export function interpretVoiceCommand(text, voices, settings) {
   const value = String(text || '').toLowerCase();
-  const current = voices.find(voice => voice.name === settings.voiceName) ||
-    chooseVoice(settings.accent, settings);
+  const current = voices.find(voice => voice.name === settings.voiceName) || chooseVoice(settings.accent, settings);
   const currentGender = classifyVoiceGender(current);
   const asksFemale = /\b(voz|voice)?\s*(femenina|mujer|female|woman)\b/.test(value) ||
-    /\b(cambia|change|switch|pon|usa)\b.{0,24}\b(femenina|mujer|female|woman)\b/.test(value);
+    /\b(cambia|change|switch|pon|usa|quiero|use|switch to)\b.{0,32}\b(femenina|mujer|female|woman)\b/.test(value);
   const asksMale = /\b(voz|voice)?\s*(masculina|hombre|male|man)\b/.test(value) ||
-    /\b(cambia|change|switch|pon|usa)\b.{0,24}\b(masculina|hombre|male|man)\b/.test(value);
-  const asksBetter = /\b(mejor|mejor[eé]s|better|otra voz|another voice|cambia de voz|change your voice|switch voice)\b/.test(value);
+    /\b(cambia|change|switch|pon|usa|quiero|use|switch to)\b.{0,32}\b(masculina|hombre|male|man)\b/.test(value);
+  const asksBetter = /\b(mejor|mejore[s]?|better|otra voz|another voice|cambia de voz|change your voice|switch voice)\b/.test(value);
   const asksPrevious = /\b(voz anterior|voice before|previous voice|vuelve a la anterior|go back to your previous voice)\b/.test(value);
-  const asksSlower = /\b(m[aá]s despacio|m[aá]s lento|slower|slow down)\b/.test(value);
-  const asksFaster = /\b(m[aá]s r[aá]pido|faster|speed up)\b/.test(value);
+  const asksSlower = /\b(m[aá]s despacio|m[aá]s lento|slower|slow down|speak more slowly|talk slower)\b/.test(value);
+  const asksFaster = /\b(m[aá]s r[aá]pido|faster|speed up|speak faster|talk faster)\b/.test(value);
   if (!asksFemale && !asksMale && !asksBetter && !asksPrevious && !asksSlower && !asksFaster) return null;
-
   if (asksPrevious) {
     const previous = voices.find(voice => voice.name === settings.previousVoiceName);
     if (!previous) return { settings: {}, message: 'I don’t have another saved voice to return to yet.' };
-    return {
-      settings: { voiceName: previous.name, previousVoiceName: current?.name || '' },
-      message: 'Of course. I’ve switched back to the previous voice.'
-    };
+    return { settings: { voiceName: previous.name, previousVoiceName: current?.name || '' }, message: 'Of course. I’ve switched back to the previous voice.' };
   }
-
   if (asksSlower || asksFaster) {
-    const rate = Math.max(0.65, Math.min(1.2, (Number(settings.rate) || 0.92) + (asksSlower ? -0.12 : 0.12)));
+    const rate = clamp((Number(settings.rate) || 0.92) + (asksSlower ? -0.12 : 0.12), 0.65, 1.2, 0.92);
     return { settings: { rate }, message: asksSlower ? 'Sure. I’ll speak more slowly.' : 'Sure. I’ll speak a little faster.' };
   }
-
   const targetGender = asksFemale ? 'female' : asksMale ? 'male' : currentGender === 'unknown' ? 'any' : currentGender;
   const alternative = findAlternativeVoice(voices, current?.name || settings.voiceName, settings.accent, targetGender);
   const matchingCount = voices.filter(voice =>
