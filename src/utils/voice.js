@@ -152,9 +152,19 @@ export function interpretVoiceCommand(text, voices, settings) {
   const asksMale = /\b(voz|voice)?\s*(masculina|hombre|male|man)\b/.test(value) ||
     /\b(cambia|change|switch|pon|usa)\b.{0,24}\b(masculina|hombre|male|man)\b/.test(value);
   const asksBetter = /\b(mejor|mejor[eé]s|better|otra voz|another voice|cambia de voz|change your voice|switch voice)\b/.test(value);
+  const asksPrevious = /\b(voz anterior|voice before|previous voice|vuelve a la anterior|go back to your previous voice)\b/.test(value);
   const asksSlower = /\b(m[aá]s despacio|m[aá]s lento|slower|slow down)\b/.test(value);
   const asksFaster = /\b(m[aá]s r[aá]pido|faster|speed up)\b/.test(value);
-  if (!asksFemale && !asksMale && !asksBetter && !asksPrevious && !asksSlower && !asksFaster) return null;\n\n  if (asksPrevious) {\n    const previousName = settings.previousVoiceName;\n    const previous = voices.find(voice => voice.name === previousName);\n    if (!previous) return { settings: {}, message: 'I don’t have another saved voice to return to yet.' };\n    return { settings: { voiceName: previous.name, previousVoiceName: current?.name || '' }, message: 'Of course. I’ve switched back to the previous voice.' };\n  }
+  if (!asksFemale && !asksMale && !asksBetter && !asksPrevious && !asksSlower && !asksFaster) return null;
+
+  if (asksPrevious) {
+    const previous = voices.find(voice => voice.name === settings.previousVoiceName);
+    if (!previous) return { settings: {}, message: 'I don’t have another saved voice to return to yet.' };
+    return {
+      settings: { voiceName: previous.name, previousVoiceName: current?.name || '' },
+      message: 'Of course. I’ve switched back to the previous voice.'
+    };
+  }
 
   if (asksSlower || asksFaster) {
     const rate = Math.max(0.65, Math.min(1.2, (Number(settings.rate) || 0.92) + (asksSlower ? -0.12 : 0.12)));
@@ -163,11 +173,15 @@ export function interpretVoiceCommand(text, voices, settings) {
 
   const targetGender = asksFemale ? 'female' : asksMale ? 'male' : currentGender === 'unknown' ? 'any' : currentGender;
   const alternative = findAlternativeVoice(voices, current?.name || settings.voiceName, settings.accent, targetGender);
-  if (!alternative) {
-    const label = targetGender === 'female' ? 'femenina' : targetGender === 'male' ? 'masculina' : 'del mismo tipo';
-    return { settings: {}, message: 'No encuentro otra voz ' + label + ' compatible en este dispositivo. Prueba instalar más voces de inglés en los ajustes del sistema o usa otro navegador.' };
+  const matchingCount = voices.filter(voice =>
+    String(voice.lang || '').toLowerCase().split('-')[0] === String(settings.accent || 'en-US').toLowerCase().split('-')[0] &&
+    (targetGender === 'any' || classifyVoiceGender(voice) === targetGender)
+  ).length;
+  if (!alternative || (alternative.name === current?.name && matchingCount < 2)) {
+    const label = targetGender === 'female' ? 'femenina' : targetGender === 'male' ? 'masculina' : 'compatible';
+    return { settings: {}, message: 'No encuentro otra voz ' + label + ' disponible en este dispositivo. Prueba instalar más voces de inglés en los ajustes del sistema o usar otro navegador.' };
   }
-  const genderChanged = targetGender !== 'unknown' && targetGender !== currentGender;
+  const genderChanged = targetGender !== 'unknown' && targetGender !== 'any' && targetGender !== currentGender;
   return {
     settings: { voiceName: alternative.name, voiceGender: targetGender, previousVoiceName: current?.name || '' },
     message: genderChanged
