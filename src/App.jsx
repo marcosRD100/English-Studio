@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
+import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices } from './utils/voice.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const words = [
@@ -25,16 +26,11 @@ const conversations = [
   { title: 'Everyday conversation', level: 'Intermediate', prompt: 'What do you usually do after school?', hint: 'Usa “I usually…” para hablar de tu rutina.' }
 ];
 
-function speak(text, rate = 0.88) {
-  if (!('speechSynthesis' in window)) {
-    alert('Tu navegador no admite lectura de voz.');
-    return;
-  }
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  utterance.rate = rate;
-  window.speechSynthesis.speak(utterance);
+function speak(text, rate) {
+  const settings = getVoiceSettings();
+  speakText(text, { ...settings, rate: rate ?? settings.rate, lang: settings.accent }).catch(error => {
+    alert(error.message || 'No se pudo reproducir la voz en este dispositivo.');
+  });
 }
 
 export default function App() {
@@ -64,12 +60,19 @@ export default function App() {
       return;
     }
     setRecognitionError('');
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
-    recognition.interimResults = false;
-    recognition.onresult = event => setRecognitionText(event.results[0][0].transcript);
-    recognition.onerror = () => setRecognitionError('No se pudo reconocer la voz. Revisa el permiso del micrófono e inténtalo otra vez.');
-    recognition.start();
+    try {
+      const settings = getVoiceSettings();
+      createRecognition({
+        lang: settings.accent,
+        onText: ({ text, confidence, final }) => {
+          setRecognitionText(text);
+          if (final && text) setReply(text);
+          if (confidence !== null && confidence < 0.45) setRecognitionError('La señal se oyó poco clara. Acércate al micrófono y vuelve a intentarlo.');
+        },
+        onError: error => setRecognitionError('Micrófono: ' + error + '. Revisa los permisos y vuelve a intentarlo.'),
+        onEnd: () => {}
+      });
+    } catch (error) { setRecognitionError(error.message); }
   }
 
   function markComplete(id) {
@@ -135,6 +138,15 @@ export default function App() {
 
         {tab === 'conversation' && <section className="panel lesson">
           <p className="eyebrow">SPEAKING · HABLAR</p><h2>Practica una conversación</h2>
+          <div className="voice-settings">
+            <label className="field-label" htmlFor="voice-accent">Acento para escuchar y hablar</label>
+            <select id="voice-accent" defaultValue={getVoiceSettings().accent} onChange={e => saveVoiceSettings({ accent: e.target.value, voiceName: '' })}>
+              <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
+            </select>
+            <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
+            <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" defaultValue={getVoiceSettings().rate} onChange={e => saveVoiceSettings({ rate: Number(e.target.value) })}/>
+            <small>La calidad y los acentos dependen de las voces instaladas en el celular o la computadora. Si hay varias, el motor elige la voz inglesa disponible más adecuada.</small>
+          </div>
           <div className="conversation-picker">{conversations.map((c, i) => <button key={c.title} className={conversationIndex === i ? 'choice selected' : 'choice'} onClick={() => { setConversationIndex(i); setReply(''); setRecognitionText(''); }}>{c.title}</button>)}</div>
           <div className="chat-bubble"><span className="bot-avatar">ES</span><div><small>ENGLISH STUDIO · {currentConversation.level}</small><p>{currentConversation.prompt}</p><button className="listen-link" onClick={() => speak(currentConversation.prompt)}><Volume2 size={15}/> Escuchar pregunta</button></div></div>
           <p className="tip">{currentConversation.hint}</p>
@@ -143,6 +155,7 @@ export default function App() {
           <div className="action-row"><button className="secondary" onClick={startListening}><Mic size={17}/> Hablar</button><button className="secondary" onClick={() => speak(reply)} disabled={!reply.trim()}><Volume2 size={17}/> Escuchar mi respuesta</button></div>
           {recognitionText && <p className="recognition">Reconocido: {recognitionText}</p>}
           {recognitionError && <p className="error">{recognitionError}</p>}
+          <p className="muted small">La voz usa el servicio disponible en tu dispositivo. El reconocimiento de voz puede variar según navegador, ruido y micrófono.</p>
           <p className="muted small">Esta versión permite practicar con preguntas guiadas; todavía no incluye conversación libre con IA ni corrección automática.</p>
           <button className="text-button" onClick={() => markComplete('conversation')}>Marcar conversación como completada</button>
         </section>}
