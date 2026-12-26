@@ -4,7 +4,7 @@ import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
-import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getEnglishVoices, getVoiceInventory, groupEnglishVoices, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
+import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getVoiceInventory, groupEnglishVoices, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
 import { gamingEnglish } from './data/gamingEnglish.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw, Gamepad2 } from 'lucide-react';
 
@@ -266,10 +266,10 @@ export default function App() {
             <div className="progress-track"><div style={{ width: (completed.length / 4 * 100) + '%' }}/></div>
             <p className="muted">Tu avance se guarda en este dispositivo.</p>
           </section>
-          <section className="panel feature-card" onClick={() => setTab('vocabulary')}><BookOpen/><div><h3>Palabras útiles</h3><p>Vocabulario cotidiano y ejemplos.</p></div><span>→</span></section>
-          <section className="panel feature-card" onClick={() => setTab('conversation')}><MessageCircle/><div><h3>Habla con confianza</h3><p>Situaciones comunes para practicar.</p></div><span>→</span></section>
-          <section className="panel feature-card" onClick={() => setTab('quiz')}><Brain/><div><h3>Comprueba lo aprendido</h3><p>Preguntas rápidas con corrección.</p></div><span>→</span></section>
-          <section className="panel feature-card" onClick={() => setTab('gaming')}><Gamepad2/><div><h3>Inglés mientras juegas</h3><p>Frases útiles para hablar con tu equipo.</p></div><span>→</span></section>
+          <section className="panel feature-card" role="button" tabIndex={0} aria-label="Abrir vocabulario" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('vocabulary'); } }} onClick={() => setTab('vocabulary')}><BookOpen/><div><h3>Palabras útiles</h3><p>Vocabulario cotidiano y ejemplos.</p></div><span>→</span></section>
+          <section className="panel feature-card" role="button" tabIndex={0} aria-label="Abrir conversación" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('conversation'); } }} onClick={() => setTab('conversation')}><MessageCircle/><div><h3>Habla con confianza</h3><p>Situaciones comunes para practicar.</p></div><span>→</span></section>
+          <section className="panel feature-card" role="button" tabIndex={0} aria-label="Abrir práctica" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('quiz'); } }} onClick={() => setTab('quiz')}><Brain/><div><h3>Comprueba lo aprendido</h3><p>Preguntas rápidas con corrección.</p></div><span>→</span></section>
+          <section className="panel feature-card" role="button" tabIndex={0} aria-label="Abrir Gaming English" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('gaming'); } }} onClick={() => setTab('gaming')}><Gamepad2/><div><h3>Inglés mientras juegas</h3><p>Frases útiles para hablar con tu equipo.</p></div><span>→</span></section>
         </div>}
 
         {tab === 'vocabulary' && <section className="panel lesson">
