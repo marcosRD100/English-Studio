@@ -77,3 +77,11 @@ Se revisó el proyecto oficial [Everything Claude Code (ECC)](https://github.com
 
 ## Límites de validación
 La compilación y pruebas de GitHub Actions se deben considerar aprobadas solo cuando la ejecución más reciente termine en verde. El micrófono, PWA, voces y diseño adaptable también requieren una prueba real en Android y Windows; una compilación verde no sustituye esas pruebas.
+
+
+## Continuación de experiencia y voz (26-12-2026)
+- Nuevo módulo **Gaming English** con frases breves de equipo, chat de voz, coordinación general y expresiones comunes de partidas. Incluye audio, micrófono y comparación de transcripción.
+- Ajuste de tono de voz y botón para probar/detener la lectura desde los ajustes de conversación.
+- Selección de voz mejorada: primero intenta una voz del idioma y región exactos; si el dispositivo no tiene una, busca una voz del mismo idioma como alternativa.
+- El porcentaje de Gaming English, igual que el laboratorio de pronunciación, mide coincidencia de transcripción y no calidad fonética.
+- Se mantiene el criterio de no prometer voces premium, evaluación fonética o uso ilimitado cuando dependen del dispositivo o del proveedor.
