@@ -39,14 +39,20 @@ export function getVoices() {
   try { return window.speechSynthesis.getVoices() || []; } catch { return []; }
 }
 export function getVoiceInventory(voices = getVoices(), lang = 'en-US') {
-  const language = String(lang || 'en-US').toLowerCase().split('-')[0];
-  const matching = voices.filter(voice => String(voice.lang || '').toLowerCase().split('-')[0] === language);
+  const requested = String(lang || 'en-US').toLowerCase();
+  const language = requested.split('-')[0];
+  const exact = voices.filter(voice => String(voice.lang || '').toLowerCase() === requested);
+  const fallback = voices.filter(voice =>
+    String(voice.lang || '').toLowerCase().split('-')[0] === language &&
+    String(voice.lang || '').toLowerCase() !== requested
+  );
   return {
     total: voices.length,
-    matchingLanguage: matching.length,
-    female: matching.filter(voice => classifyVoiceGender(voice) === 'female').length,
-    male: matching.filter(voice => classifyVoiceGender(voice) === 'male').length,
-    unknown: matching.filter(voice => classifyVoiceGender(voice) === 'unknown').length
+    matchingLanguage: exact.length,
+    sameLanguageFallback: fallback.length,
+    female: exact.filter(voice => classifyVoiceGender(voice) === 'female').length,
+    male: exact.filter(voice => classifyVoiceGender(voice) === 'male').length,
+    unknown: exact.filter(voice => classifyVoiceGender(voice) === 'unknown').length
   };
 }
 function chooseVoice(lang, settings) {
