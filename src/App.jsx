@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
+import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { speak as speakText, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, detectAccentFromText, detectRequestedAccent } from './utils/voice.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
 
@@ -54,6 +55,10 @@ export default function App() {
   const [translationInput, setTranslationInput] = useState('');
   const [translationResult, setTranslationResult] = useState(null);
   const [phraseIndex, setPhraseIndex] = useState(0);
+  const [pronunciationIndex, setPronunciationIndex] = useState(0);
+  const [pronunciationTranscript, setPronunciationTranscript] = useState('');
+  const [pronunciationError, setPronunciationError] = useState('');
+  const [pronunciationListening, setPronunciationListening] = useState(false);
   const [studyLevel, setStudyLevel] = useState(() => loadProgress().level || 'A1');
   useEffect(() => { const old = loadProgress(); saveProgress({ ...old, completed, level: studyLevel }); }, [completed, studyLevel]);
   useEffect(() => { const refresh = () => setAvailableVoices(getVoices()); refresh(); if ('speechSynthesis' in window) window.speechSynthesis.addEventListener('voiceschanged', refresh); return () => { if ('speechSynthesis' in window) window.speechSynthesis.removeEventListener('voiceschanged', refresh); }; }, []);
@@ -83,6 +88,20 @@ export default function App() {
         onEnd: () => {}
       });
     } catch (error) { setRecognitionError(error.message); }
+  }
+
+  function startPronunciationListening() {
+    setPronunciationError('');
+    setPronunciationTranscript('');
+    setPronunciationListening(true);
+    try {
+      createRecognition({
+        lang: getVoiceSettings().accent,
+        onText: ({ text, final }) => { if (text) setPronunciationTranscript(text); if (final) setPronunciationListening(false); },
+        onError: error => { setPronunciationError('Micrófono: ' + error + '. Revisa los permisos y vuelve a intentarlo.'); setPronunciationListening(false); },
+        onEnd: () => setPronunciationListening(false)
+      });
+    } catch (error) { setPronunciationError(error.message || 'No se pudo iniciar el micrófono.'); setPronunciationListening(false); }
   }
 
   function startTutorListening() {
@@ -162,7 +181,7 @@ export default function App() {
         <nav className="tabs" aria-label="Secciones">
           {[
             ['home', 'Inicio', Brain], ['vocabulary', 'Vocabulario', BookOpen],
-            ['conversation', 'Conversación', MessageCircle], ['translator', 'Traductor', Headphones], ['phrases', 'Expresiones', Sparkles], ['quiz', 'Práctica', CheckCircle2]
+            ['conversation', 'Conversación', MessageCircle], ['pronunciation', 'Pronunciación', Mic], ['translator', 'Traductor', Headphones], ['phrases', 'Expresiones', Sparkles], ['quiz', 'Práctica', CheckCircle2]
           ].map(([id, label, Icon]) => <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}
         </nav>
 
@@ -242,6 +261,28 @@ export default function App() {
           <button className="text-button" onClick={() => markComplete('conversation')}>Marcar conversación como completada</button>
         </section>}
 
+        {tab === 'pronunciation' && <section className="panel lesson">
+          <p className="eyebrow">SPEAKING LAB · PRONUNCIACIÓN</p>
+          <h2>Escucha, repite y compara</h2>
+          <p className="muted">Lee la frase en voz alta. English Studio comparará las palabras reconocidas con el texto original y te ayudará a repetir las partes que falten.</p>
+          <div className="pronunciation-target">
+            <span className="tag">Nivel {pronunciationPhrases[pronunciationIndex].level}</span>
+            <p>{pronunciationPhrases[pronunciationIndex].text}</p>
+            <div className="action-row">
+              <button className="secondary" onClick={() => speak(pronunciationPhrases[pronunciationIndex].text, undefined, voiceSettings.accent)}><Volume2 size={17}/> Escuchar modelo</button>
+              <button className="secondary" onClick={() => setPronunciationIndex((pronunciationIndex + 1) % pronunciationPhrases.length)}>Otra frase →</button>
+            </div>
+          </div>
+          <p className="tip">{pronunciationPhrases[pronunciationIndex].tip}</p>
+          <button className="primary" onClick={startPronunciationListening} disabled={pronunciationListening}><Mic size={17}/> {pronunciationListening ? 'Escuchando…' : 'Grabar mi pronunciación'}</button>
+          {pronunciationError && <p className="error">{pronunciationError}</p>}
+          {pronunciationTranscript && <div className="pronunciation-result">
+            <strong>Esto reconoció el micrófono:</strong>
+            <p>{pronunciationTranscript}</p>
+            {(() => { const result = comparePronunciation(pronunciationPhrases[pronunciationIndex].text, pronunciationTranscript); return <><div className="pronunciation-score"><strong>{result.percent}%</strong><span>coincidencia de palabras · {result.correct} de {result.total}</span></div><div className="word-comparison">{result.words.map((item, i) => <span key={i} className={item.matched ? 'word-match' : 'word-miss'}>{item.word}</span>)}</div><p className="muted small">{result.percent === 100 ? '¡Todas las palabras aparecen en la transcripción! Repite la frase intentando mantener un ritmo natural.' : 'Las palabras marcadas necesitan otra práctica. Escucha el modelo y vuelve a intentarlo.'}</p></>; })()}
+          </div>}
+          <p className="muted small">Importante: esta comparación usa la transcripción del navegador. No mide con precisión fonemas, entonación ni acento, y el reconocimiento puede equivocarse. No es una nota de tu capacidad para hablar.</p>
+        </section>}
         {tab === 'translator' && <section className="panel lesson"><p className="eyebrow">QUICK TRANSLATOR · TRADUCTOR</p><h2>Busca una palabra</h2><p className="muted">Diccionario básico sin conexión; no sustituye un traductor completo.</p><label className="field-label" htmlFor="translate-input">Inglés o español</label><input id="translate-input" value={translationInput} onChange={e => setTranslationInput(e.target.value)} placeholder="Escribe: hello, hola, friend..." /><button className="primary" onClick={() => setTranslationResult(lookupTranslation(translationInput))}>Traducir</button>{translationResult && <div className="tip"><strong>{translationResult.text}</strong><p>{translationResult.source}</p></div>}<p className="muted small">Incluye {miniDictionary.length} equivalencias iniciales.</p></section>}
         {tab === 'phrases' && <section className="panel lesson"><p className="eyebrow">REAL-LIFE ENGLISH · INGLÉS COTIDIANO</p><h2>Expresiones naturales</h2><span className="tag">{phraseIndex + 1} / {phrasebook.length} · {phrasebook[phraseIndex].use}</span><div className="flashcard"><span className="card-label">ENGLISH</span><strong>{phrasebook[phraseIndex].en}</strong><span>{phrasebook[phraseIndex].es}</span><p>{phrasebook[phraseIndex].example}</p></div><div className="action-row"><button className="secondary" onClick={() => speak(phrasebook[phraseIndex].en)}><Volume2 size={17}/> Escuchar</button><button className="secondary" onClick={() => setPhraseIndex((phraseIndex + 1) % phrasebook.length)}>Siguiente expresión →</button></div><p className="tip">Las expresiones informales dependen del contexto y no siempre son apropiadas en situaciones formales.</p></section>}
         {tab === 'quiz' && <section className="panel lesson">
