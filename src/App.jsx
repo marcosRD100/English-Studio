@@ -50,6 +50,7 @@ export default function App() {
   const [tutorReply, setTutorReply] = useState('');
   const [tutorMessages, setTutorMessages] = useState(() => loadTutorHistory());
   const [tutorBusy, setTutorBusy] = useState(false);
+  const [activeSpecialists, setActiveSpecialists] = useState([]);
   const [tutorError, setTutorError] = useState('');
   const [availableVoices, setAvailableVoices] = useState(() => getVoices());
   const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
@@ -200,6 +201,7 @@ export default function App() {
       if (requestedAccent) updateVoiceSettings({ accent: requestedAccent, accentMode: 'manual', voiceName: '' });
       else if (textAccent && settings.accentMode !== 'manual') updateVoiceSettings({ accent: textAccent, voiceName: '' });
       const specialistPlan = buildSpecialistInstructions(question, studyLevel);
+      setActiveSpecialists(specialistPlan.agents);
       const prompt = [
         specialistPlan.prompt,
         'You are English Studio, a highly capable, patient bilingual English tutor for a Spanish-speaking learner.',
@@ -339,6 +341,7 @@ export default function App() {
           </div>
           <div className="tutor-box">
             <h3>Pregunta o conversa libremente con el tutor IA</h3>
+            {activeSpecialists.length > 0 && <p className="muted small">Especialistas seleccionados: {activeSpecialists.map(agent => agent.name).join(' · ')}</p>}
             <p className="muted small">Puedes escribir cualquier tipo de inglés: jerga, frases rápidas, abreviaturas, expresiones regionales o inglés formal. La IA intentará entender el sentido y explicártelo.</p>
             <textarea value={tutorInput} onChange={e => setTutorInput(e.target.value)} rows="3" maxLength="1800" placeholder="Write anything in English… / Escribe en español o inglés…"/>
             <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening} disabled={isListening}><Mic size={17}/> Dictar pregunta</button>{isListening && <button className="secondary" onClick={stopListening}>Detener micrófono</button>}<label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
