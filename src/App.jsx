@@ -26,9 +26,9 @@ const conversations = [
   { title: 'Everyday conversation', level: 'Intermediate', prompt: 'What do you usually do after school?', hint: 'Usa “I usually…” para hablar de tu rutina.' }
 ];
 
-function speak(text, rate) {
+function speak(text, rate, language) {
   const settings = getVoiceSettings();
-  speakText(text, { ...settings, rate: rate ?? settings.rate, lang: settings.accent }).catch(error => {
+  speakText(text, { ...settings, rate: rate ?? settings.rate, lang: language || settings.accent }).catch(error => {
     alert(error.message || 'No se pudo reproducir la voz en este dispositivo.');
   });
 }
@@ -49,6 +49,7 @@ export default function App() {
   const [availableVoices, setAvailableVoices] = useState(() => getVoices());
   const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
   const [autoSpeak, setAutoSpeak] = useState(false);
+  const [tutorReplyLanguage, setTutorReplyLanguage] = useState('en-US');
   const [completed, setCompleted] = useState(() => loadProgress().completed || []);
   const [translationInput, setTranslationInput] = useState('');
   const [translationResult, setTranslationResult] = useState(null);
@@ -123,8 +124,11 @@ export default function App() {
       const clean = Array.isArray(answer) ? answer.map(part => part.text || '').join(' ') : answer;
       if (!clean || typeof clean !== 'string') throw new Error('La IA no devolvió una respuesta. Inténtalo otra vez.');
       setTutorReply(clean);
+      const spanishInput = /[¿¡ñáéíóú]/i.test(question) || /\b(que|como|cuando|donde|por|para|hola|gracias|significa|traduce|explica)\b/i.test(question);
+      const replyLanguage = spanishInput ? 'es-ES' : settings.accent;
+      setTutorReplyLanguage(replyLanguage);
       setTutorInput('');
-      if (autoSpeak) speak(clean);
+      if (autoSpeak) speak(clean, undefined, replyLanguage);
     } catch (error) { setTutorError(error.message || 'No se pudo obtener una respuesta. Puede haber límites del servicio.'); }
     finally { setTutorBusy(false); }
   }
@@ -211,7 +215,7 @@ export default function App() {
             <p className="muted small">Puedes escribir cualquier tipo de inglés: jerga, frases rápidas, abreviaturas, expresiones regionales o inglés formal. La IA intentará entender el sentido y explicártelo.</p>
             <textarea value={tutorInput} onChange={e => setTutorInput(e.target.value)} rows="3" maxLength="1800" placeholder="Write anything in English… / Escribe en español o inglés…"/>
             <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening}><Mic size={17}/> Dictar pregunta</button><label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
-            <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
+            <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply, undefined, tutorReplyLanguage)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
             {tutorError && <p className="error">{tutorError}</p>}
             {tutorReply && <div className="tutor-reply" aria-live="polite"><strong>English Studio</strong><p>{tutorReply}</p></div>}
             <small>El motor de IA necesita conexión y está sujeto a disponibilidad y límites del proveedor. No escribas datos privados.</small>
