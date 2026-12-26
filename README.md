@@ -62,3 +62,18 @@ Solo se incorporarán módulos cuando sean compatibles con React/Vite, tengan li
 
 ## Pendiente de integración
 El archivo HTML V4 compartido en la conversación contiene módulos adicionales (conversación continua por turnos, traductor, examen, tarjetas, gramática y comprensión auditiva). La versión React actual todavía no integra todos esos módulos; se deben incorporar y probar por partes para no romper la experiencia móvil ni duplicar funciones.
+
+## Calidad y seguridad añadidas (26-12-2026)
+- Se añadió `npm test` con Node.js Test Runner, sin instalar un framework adicional.
+- Pruebas automatizadas para comparación de transcripciones, historial local y rachas de estudio.
+- Se corrigió el cálculo de rachas para usar la fecha local del dispositivo, evitando cambios de día por UTC.
+- El micrófono ahora tiene limpieza al salir de la página, control para detener la escucha y estado visual de grabación.
+- GitHub Actions ejecuta pruebas antes de construir la aplicación.
+- Dependabot revisa semanalmente dependencias npm y acciones de GitHub.
+- CodeQL realiza análisis estático de seguridad para JavaScript en pushes, pull requests y ejecución semanal.
+
+## Uso de ECC
+Se revisó el proyecto oficial [Everything Claude Code (ECC)](https://github.com/affaan-m/ECC). ECC es un sistema de trabajo para agentes de programación (planificación, pruebas, revisión, memoria y análisis de seguridad); no es el motor de IA que se ejecuta dentro de English Studio. La sesión actual puede trabajar con GitHub y aplicar ese ciclo de ingeniería, pero no dispone de una sesión local de Claude Code donde activar el plugin ECC. No se afirma que ECC esté instalado ni que sus agentes hayan sido ejecutados. La instalación oficial debe hacerse en el entorno de desarrollo del propietario y no requiere meter sus archivos de agente dentro de la web publicada.
+
+## Límites de validación
+La compilación y pruebas de GitHub Actions se deben considerar aprobadas solo cuando la ejecución más reciente termine en verde. El micrófono, PWA, voces y diseño adaptable también requieren una prueba real en Android y Windows; una compilación verde no sustituye esas pruebas.
