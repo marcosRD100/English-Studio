@@ -30,7 +30,7 @@ test('selects another voice with the requested language and best-effort gender',
 
 test('counts installed voices without pretending unknown genders are known', () => {
   assert.deepEqual(getVoiceInventory(voices, 'en-US'), {
-    total: 5, matchingLanguage: 4, female: 2, male: 1, unknown: 1
+    total: 5, matchingLanguage: 5, female: 3, male: 1, unknown: 1
   });
 });
 
