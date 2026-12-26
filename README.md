@@ -92,3 +92,7 @@ La compilación y pruebas de GitHub Actions se deben considerar aprobadas solo c
 - La selección usa las voces que el navegador/dispositivo ya ofrece; no descarga ni crea voces nuevas.
 - La clasificación de género se basa en nombres de voz conocidos y puede ser desconocida o incorrecta en algunos sistemas. Si no hay una alternativa compatible, English Studio lo comunica en lugar de fingir el cambio.
 - Este control de voz es una mejora local sobre SpeechSynthesis. Todavía no equivale a una conversación de audio en tiempo real ni a un motor neural premium; la siguiente fase es integrar un proveedor de voz conversacional mediante un backend seguro y configurable.
+
+## Herramientas de desarrollo y red de especialistas
+
+English Studio incorpora 65 perfiles de enseñanza coordinados y documenta la evaluación de SuperClaude (SC), OmniRoute y OpenCode. Consulta [docs/DEVELOPMENT-TOOLS.md](docs/DEVELOPMENT-TOOLS.md) para conocer qué se integró, qué requiere instalación externa y sus límites.
