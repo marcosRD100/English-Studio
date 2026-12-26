@@ -161,7 +161,7 @@ export function interpretVoiceCommand(text, voices, settings) {
     return { settings: { rate }, message: asksSlower ? 'Sure. I’ll speak more slowly.' : 'Sure. I’ll speak a little faster.' };
   }
 
-  const targetGender = asksFemale ? 'female' : asksMale ? 'male' : currentGender;
+  const targetGender = asksFemale ? 'female' : asksMale ? 'male' : currentGender === 'unknown' ? 'any' : currentGender;
   const alternative = findAlternativeVoice(voices, current?.name || settings.voiceName, settings.accent, targetGender);
   if (!alternative) {
     const label = targetGender === 'female' ? 'femenina' : targetGender === 'male' ? 'masculina' : 'del mismo tipo';
