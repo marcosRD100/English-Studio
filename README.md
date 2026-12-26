@@ -32,8 +32,9 @@ npm install y npm run dev.
 - Reconocimiento de voz con resultados parciales y alternativas, detección de errores del micrófono y aviso cuando la transcripción parece poco fiable.
 - Preferencias de voz guardadas localmente en este dispositivo.
 - Importante: la síntesis y el reconocimiento dependen del navegador, las voces instaladas, el idioma admitido y los permisos. Elegir un acento no instala una voz nueva ni garantiza una voz premium.
-- La interfaz React actual aún tiene conversaciones guiadas; el tutor libre con IA y la comprensión de todas las variantes del inglés requieren integrar y probar un proveedor de IA, no solo el motor de voz.
+- El tutor libre con IA está integrado en la pestaña Conversación; la comprensión de variantes depende del modelo y no es infalible.
 
 - Tutor de preguntas libres integrado con Puter AI: diseñado para interpretar variantes regionales, jerga, abreviaturas, inglés formal y mensajes mezclados con español. El resultado depende del modelo y del servicio; no se garantiza comprensión perfecta ni uso ilimitado.
 
 - Voz elegible: lista las voces inglesas instaladas en el dispositivo para seleccionar una concreta; también permite elegir lectura automática de las respuestas y dictar preguntas al tutor desde el micrófono.
+- Las voces del dispositivo se pueden seleccionar por nombre. Si el tutor responde en español a una pregunta escrita en español, el lector intenta usar una voz española instalada; para respuestas en inglés usa el acento seleccionado.
