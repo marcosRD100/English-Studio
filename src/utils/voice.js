@@ -38,27 +38,28 @@ export function getVoices() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
   try { return window.speechSynthesis.getVoices() || []; } catch { return []; }
 }
+export function getEnglishVoices(voices = getVoices()) {
+  return voices.filter(voice => String(voice.lang || '').toLowerCase().startsWith('en'));
+}
 export function getVoiceInventory(voices = getVoices(), lang = 'en-US') {
   const requested = String(lang || 'en-US').toLowerCase();
-  const language = requested.split('-')[0];
-  const exact = voices.filter(voice => String(voice.lang || '').toLowerCase() === requested);
-  const fallback = voices.filter(voice =>
-    String(voice.lang || '').toLowerCase().split('-')[0] === language &&
-    String(voice.lang || '').toLowerCase() !== requested
-  );
+  const english = getEnglishVoices(voices);
+  const exact = english.filter(voice => String(voice.lang || '').toLowerCase() === requested);
+  const otherEnglish = english.filter(voice => String(voice.lang || '').toLowerCase() !== requested);
   return {
     total: voices.length,
+    englishTotal: english.length,
     matchingLanguage: exact.length,
-    sameLanguageFallback: fallback.length,
-    female: exact.filter(voice => classifyVoiceGender(voice) === 'female').length,
-    male: exact.filter(voice => classifyVoiceGender(voice) === 'male').length,
-    unknown: exact.filter(voice => classifyVoiceGender(voice) === 'unknown').length
+    sameLanguageFallback: otherEnglish.length,
+    female: english.filter(voice => classifyVoiceGender(voice) === 'female').length,
+    male: english.filter(voice => classifyVoiceGender(voice) === 'male').length,
+    unknown: english.filter(voice => classifyVoiceGender(voice) === 'unknown').length
   };
 }
 function chooseVoice(lang, settings) {
   const all = getVoices();
   if (settings.voiceName) {
-    const exact = all.find(v => v.name === settings.voiceName && v.lang.toLowerCase().startsWith(lang.toLowerCase()));
+    const exact = all.find(v => v.name === settings.voiceName && v.lang.toLowerCase().startsWith('en'));
     if (exact) return exact;
   }
   const normalized = String(lang || 'en-US').toLowerCase();
@@ -146,7 +147,7 @@ export async function speak(text, options = {}) {
       const finishResolve = () => finish();
       activeUtterance = utterance;
       activeResolve = finishResolve;
-      utterance.lang = lang;
+      utterance.lang = voice?.lang || lang;
       utterance.rate = clamp(settings.rate, 0.65, 1.25, 0.92);
       utterance.pitch = clamp(settings.pitch, 0.75, 1.25, 1);
       if (voice) utterance.voice = voice;
