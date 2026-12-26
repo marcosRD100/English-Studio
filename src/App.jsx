@@ -4,7 +4,7 @@ import { loadProgress, saveProgress } from './utils/progress.js';
 import { lookupTranslation } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
-import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getEnglishVoices, getVoiceInventory, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
+import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getEnglishVoices, getVoiceInventory, groupEnglishVoices, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
 import { gamingEnglish } from './data/gamingEnglish.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw, Gamepad2 } from 'lucide-react';
 
@@ -85,6 +85,7 @@ export default function App() {
   const currentWord = words[wordIndex];
   const currentConversation = conversations[conversationIndex];
   const voiceInventory = getVoiceInventory(availableVoices, voiceSettings.accent);
+  const voiceGroups = groupEnglishVoices(availableVoices);
   function updateVoiceSettings(next) { const updated = { ...voiceSettings, ...next }; setVoiceSettings(updated); saveVoiceSettings(updated); }
 
   function startListening() {
@@ -306,7 +307,15 @@ export default function App() {
             <small role="status">{voiceInventory.englishTotal} voces inglesas disponibles en total · {voiceInventory.matchingLanguage} para {voiceSettings.accent}. Incluye voces de otros acentos: {voiceInventory.sameLanguageFallback}. Clasificación aproximada de las voces inglesas: {voiceInventory.female} femeninas, {voiceInventory.male} masculinas y {voiceInventory.unknown} sin identificar. La lista cambia según las voces instaladas en este dispositivo.</small>
             <select id="voice-choice" value={voiceSettings.voiceName} onChange={e => { const chosen = availableVoices.find(v => v.name === e.target.value); updateVoiceSettings({ voiceName: e.target.value, ...(chosen ? { accent: chosen.lang, accentMode: 'manual' } : {}) }); }}>
               <option value="">Automática · mejor voz disponible</option>
-              {getEnglishVoices(availableVoices).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+              <optgroup label={`Voces femeninas · ${voiceGroups.female.length}`}>
+                {voiceGroups.female.map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+              </optgroup>
+              <optgroup label={`Voces masculinas · ${voiceGroups.male.length}`}>
+                {voiceGroups.male.map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+              </optgroup>
+              <optgroup label={`Sin clasificación fiable · ${voiceGroups.unknown.length}`}>
+                {voiceGroups.unknown.map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+              </optgroup>
             </select>
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
             <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" value={voiceSettings.rate} onChange={e => updateVoiceSettings({ rate: Number(e.target.value) })}/>
@@ -314,7 +323,7 @@ export default function App() {
             <label className="field-label" htmlFor="voice-pitch">Tono de la voz</label>
             <input id="voice-pitch" type="range" min="0.8" max="1.2" step="0.05" value={voiceSettings.pitch ?? 1} onChange={e => updateVoiceSettings({ pitch: Number(e.target.value) })}/>
             <small>El tono modifica ligeramente la voz disponible; no cambia la identidad ni crea una voz nueva.</small>
-            <div className="action-row voice-preview"><button className="secondary" onClick={() => speak("Hey! How are you doing? Let’s practice English together.", undefined, voiceSettings.accent)}><Volume2 size={16}/> Probar voz</button><button className="secondary" onClick={stopSpeech}>Detener audio</button></div>
+            <div className="action-row voice-preview"><button className="secondary" onClick={() => speak("Hey! How are you doing? Let’s practice English together.", undefined, voiceSettings.accent)}><Volume2 size={16}/> Probar voz seleccionada</button><button className="secondary" onClick={stopSpeech}>Detener audio</button></div>
             <small>Puedes pedir por texto o micrófono «cambia a voz femenina», «cambia a voz masculina», «¿tienes otra voz mejor?» o «habla más despacio». Si pides una voz mejor, intenta elegir otra del mismo género cuando el dispositivo permita identificarlo. En automático, intenta reconocer pistas regionales en tus palabras y cambia la voz de respuesta. También puedes escribir o decir «usa acento británico», «americano», «australiano», «canadiense» o «indio». No puede identificar con seguridad un acento solo por una frase corta; si no hay pistas claras, conserva el acento elegido. La voz disponible depende de tu dispositivo.</small>
           </div>
           <div className="tutor-box">
