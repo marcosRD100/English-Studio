@@ -25,3 +25,11 @@ La carpeta src/ conserva la primera implementación React con vocabulario, ejerc
 
 ## Ejecución de la versión React anterior
 npm install y npm run dev.
+
+## Mejora prioritaria de voz (26-12-2026)
+- Nuevo motor compartido en `src/utils/voice.js`: divide respuestas largas en fragmentos para evitar cortes habituales en móviles, espera la carga de voces del navegador y selecciona una voz compatible con el acento elegido.
+- Ajustes disponibles en Conversación: inglés estadounidense, británico, australiano, canadiense e indio, además de velocidad de lectura.
+- Reconocimiento de voz con resultados parciales y alternativas, detección de errores del micrófono y aviso cuando la transcripción parece poco fiable.
+- Preferencias de voz guardadas localmente en este dispositivo.
+- Importante: la síntesis y el reconocimiento dependen del navegador, las voces instaladas, el idioma admitido y los permisos. Elegir un acento no instala una voz nueva ni garantiza una voz premium.
+- La interfaz React actual aún tiene conversaciones guiadas; el tutor libre con IA y la comprensión de todas las variantes del inglés requieren integrar y probar un proveedor de IA, no solo el motor de voz.
