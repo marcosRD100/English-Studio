@@ -12,8 +12,12 @@ permissions:
   actions: read
 jobs:
   analyze:
-    name: Analyze JavaScript
+    name: Analyze JavaScript (pass ${{ matrix.pass }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pass: [1, 2]
     permissions:
       contents: read
       security-events: write
@@ -27,3 +31,5 @@ jobs:
           languages: javascript
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript/pass-${{ matrix.pass }}"
