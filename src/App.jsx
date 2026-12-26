@@ -6,6 +6,7 @@ import { pronunciationPhrases, comparePronunciation } from './utils/pronunciatio
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
 import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getVoiceInventory, groupEnglishVoices, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
 import { gamingEnglish } from './data/gamingEnglish.js';
+import { specialistAgents, buildSpecialistInstructions } from './data/specialistAgents.js';
 import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw, Gamepad2 } from 'lucide-react';
 
 const words = [
@@ -198,7 +199,9 @@ export default function App() {
       const detectedAccent = requestedAccent || textAccent || settings.accent;
       if (requestedAccent) updateVoiceSettings({ accent: requestedAccent, accentMode: 'manual', voiceName: '' });
       else if (textAccent && settings.accentMode !== 'manual') updateVoiceSettings({ accent: textAccent, voiceName: '' });
+      const specialistPlan = buildSpecialistInstructions(question, studyLevel);
       const prompt = [
+        specialistPlan.prompt,
         'You are English Studio, a highly capable, patient bilingual English tutor for a Spanish-speaking learner.',
         'Understand and answer a very wide range of English: American, British, Australian, Canadian, Indian and other English varieties; formal, academic, technical, everyday and age-appropriate informal speech; contractions, phrasal verbs, idioms, slang, accents represented in text, spelling variants, abbreviations, gaming vocabulary, and mixed Spanish-English.',
         'Do not assume a phrase is wrong just because it is regional or informal. Explain where it is used and whether it is formal, neutral or informal. If a phrase is ambiguous, give the likely meanings and ask one concise clarification only if needed.',
@@ -248,7 +251,7 @@ export default function App() {
 
         <nav className="tabs" aria-label="Secciones">
           {[
-            ['home', 'Inicio', Brain], ['vocabulary', 'Vocabulario', BookOpen],
+            ['home', 'Inicio', Brain], ['agents', 'Agentes IA', Sparkles], ['vocabulary', 'Vocabulario', BookOpen],
             ['conversation', 'Conversación', MessageCircle], ['pronunciation', 'Pronunciación', Mic], ['gaming', 'Gaming English', Gamepad2], ['translator', 'Traductor', Headphones], ['phrases', 'Expresiones', Sparkles], ['quiz', 'Práctica', CheckCircle2]
           ].map(([id, label, Icon]) => <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}
         </nav>
@@ -271,6 +274,14 @@ export default function App() {
           <section className="panel feature-card" role="button" tabIndex={0} aria-label="Abrir práctica" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('quiz'); } }} onClick={() => setTab('quiz')}><Brain/><div><h3>Comprueba lo aprendido</h3><p>Preguntas rápidas con corrección.</p></div><span>→</span></section>
           <section className="panel feature-card" role="button" tabIndex={0} aria-label="Abrir Gaming English" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setTab('gaming'); } }} onClick={() => setTab('gaming')}><Gamepad2/><div><h3>Inglés mientras juegas</h3><p>Frases útiles para hablar con tu equipo.</p></div><span>→</span></section>
         </div>}
+
+        {tab === 'agents' && <section className="panel lesson">
+          <p className="eyebrow">SPECIALIST NETWORK · RED DE ESPECIALISTAS</p>
+          <h2>65 especialistas de inglés</h2>
+          <p className="muted">El coordinador selecciona hasta tres perfiles relevantes por pregunta. Así se aprovechan distintas especialidades sin lanzar 65 llamadas de IA.</p>
+          <div className="agent-summary"><strong>{specialistAgents.length} perfiles disponibles</strong><span> · 1 coordinador · máximo 3 por consulta</span></div>
+          <div className="agent-grid">{specialistAgents.map(agent => <article className="agent-card" key={agent.id}><span className="tag">{agent.group}</span><h3>{agent.name}</h3><p>{agent.description}</p></article>)}</div>
+        </section>}
 
         {tab === 'vocabulary' && <section className="panel lesson">
           <div className="section-heading"><div><p className="eyebrow">VOCABULARIO · {wordIndex + 1} DE {words.length}</p><h2>Inglés de todos los días</h2></div><span className="tag">A1–B1</span></div>
