@@ -154,7 +154,7 @@ export function interpretVoiceCommand(text, voices, settings) {
   const asksBetter = /\b(mejor|mejor[eé]s|better|otra voz|another voice|cambia de voz|change your voice|switch voice)\b/.test(value);
   const asksSlower = /\b(m[aá]s despacio|m[aá]s lento|slower|slow down)\b/.test(value);
   const asksFaster = /\b(m[aá]s r[aá]pido|faster|speed up)\b/.test(value);
-  if (!asksFemale && !asksMale && !asksBetter && !asksSlower && !asksFaster) return null;
+  if (!asksFemale && !asksMale && !asksBetter && !asksPrevious && !asksSlower && !asksFaster) return null;\n\n  if (asksPrevious) {\n    const previousName = settings.previousVoiceName;\n    const previous = voices.find(voice => voice.name === previousName);\n    if (!previous) return { settings: {}, message: 'I don’t have another saved voice to return to yet.' };\n    return { settings: { voiceName: previous.name, previousVoiceName: current?.name || '' }, message: 'Of course. I’ve switched back to the previous voice.' };\n  }
 
   if (asksSlower || asksFaster) {
     const rate = Math.max(0.65, Math.min(1.2, (Number(settings.rate) || 0.92) + (asksSlower ? -0.12 : 0.12)));
@@ -169,7 +169,7 @@ export function interpretVoiceCommand(text, voices, settings) {
   }
   const genderChanged = targetGender !== 'unknown' && targetGender !== currentGender;
   return {
-    settings: { voiceName: alternative.name, voiceGender: targetGender },
+    settings: { voiceName: alternative.name, voiceGender: targetGender, previousVoiceName: current?.name || '' },
     message: genderChanged
       ? (targetGender === 'female' ? 'Of course. I’ve switched to a feminine voice.' : 'Of course. I’ve switched to a masculine voice.')
       : 'Sure. I’ll try another voice of the same type.'
