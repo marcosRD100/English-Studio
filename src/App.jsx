@@ -47,6 +47,7 @@ export default function App() {
   const [tutorBusy, setTutorBusy] = useState(false);
   const [tutorError, setTutorError] = useState('');
   const [availableVoices, setAvailableVoices] = useState(() => getVoices());
+  const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [completed, setCompleted] = useState(() => loadProgress().completed || []);
   const [translationInput, setTranslationInput] = useState('');
@@ -59,6 +60,7 @@ export default function App() {
   const score = useMemo(() => questions.reduce((total, item, i) => total + (answers[i] === item.answer ? 1 : 0), 0), [answers]);
   const currentWord = words[wordIndex];
   const currentConversation = conversations[conversationIndex];
+  function updateVoiceSettings(next) { const updated = { ...voiceSettings, ...next }; setVoiceSettings(updated); saveVoiceSettings(updated); }
 
   function startListening() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -192,16 +194,16 @@ export default function App() {
           <p className="eyebrow">SPEAKING · HABLAR</p><h2>Practica una conversación</h2>
           <div className="voice-settings">
             <label className="field-label" htmlFor="voice-accent">Acento para escuchar y hablar</label>
-            <select id="voice-accent" defaultValue={getVoiceSettings().accent} onChange={e => saveVoiceSettings({ accent: e.target.value, voiceName: '' })}>
+            <select id="voice-accent" value={voiceSettings.accent} onChange={e => updateVoiceSettings({ accent: e.target.value, voiceName: '' })}>
               <option value="en-US">Inglés estadounidense</option><option value="en-GB">Inglés británico</option><option value="en-AU">Inglés australiano</option><option value="en-CA">Inglés canadiense</option><option value="en-IN">Inglés de India</option>
             </select>
             <label className="field-label" htmlFor="voice-choice">Voz instalada en tu dispositivo</label>
-            <select id="voice-choice" value={getVoiceSettings().voiceName} onChange={e => saveVoiceSettings({ voiceName: e.target.value })}>
+            <select id="voice-choice" value={voiceSettings.voiceName} onChange={e => updateVoiceSettings({ voiceName: e.target.value })}>
               <option value="">Automática · mejor voz disponible</option>
-              {availableVoices.filter(v => v.lang.toLowerCase().startsWith(getVoiceSettings().accent.toLowerCase())).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
+              {availableVoices.filter(v => v.lang.toLowerCase().startsWith(voiceSettings.accent.toLowerCase())).map(v => <option key={v.voiceURI || v.name} value={v.name}>{v.name} · {v.lang}{v.default ? ' · predeterminada' : ''}</option>)}
             </select>
             <label className="field-label" htmlFor="voice-speed">Velocidad de voz</label>
-            <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" defaultValue={getVoiceSettings().rate} onChange={e => saveVoiceSettings({ rate: Number(e.target.value) })}/>
+            <input id="voice-speed" type="range" min="0.65" max="1.2" step="0.05" value={voiceSettings.rate} onChange={e => updateVoiceSettings({ rate: Number(e.target.value) })}/>
             <small>La calidad y los acentos dependen de las voces instaladas en el celular o la computadora. Si hay varias, el motor elige la voz inglesa disponible más adecuada.</small>
           </div>
           <div className="tutor-box">
