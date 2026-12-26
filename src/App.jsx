@@ -110,8 +110,10 @@ export default function App() {
       if (!window.puter?.ai?.chat) throw new Error('El motor de IA no está disponible en este momento.');
       const settings = getVoiceSettings();
       const requestedAccent = detectRequestedAccent(question);
-      const detectedAccent = requestedAccent || (settings.accentMode === 'manual' ? settings.accent : detectAccentFromText(question)) || settings.accent;
+      const textAccent = settings.accentMode === 'manual' ? null : detectAccentFromText(question);
+      const detectedAccent = requestedAccent || textAccent || settings.accent;
       if (requestedAccent) updateVoiceSettings({ accent: requestedAccent, accentMode: 'manual', voiceName: '' });
+      else if (textAccent && settings.accentMode !== 'manual') updateVoiceSettings({ accent: textAccent, voiceName: '' });
       const prompt = [
         'You are English Studio, a highly capable, patient bilingual English tutor for a Spanish-speaking learner.',
         'Understand and answer a very wide range of English: American, British, Australian, Canadian, Indian and other English varieties; formal, academic, technical, everyday and age-appropriate informal speech; contractions, phrasal verbs, idioms, slang, accents represented in text, spelling variants, abbreviations, gaming vocabulary, and mixed Spanish-English.',
