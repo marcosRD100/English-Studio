@@ -1,0 +1,152 @@
+import { useMemo, useState } from 'react';
+import { BookOpen, Brain, Headphones, MessageCircle, Mic, Volume2, Sparkles, CheckCircle2, RotateCcw } from 'lucide-react';
+
+const words = [
+  { en: 'Actually', es: 'En realidad', example: 'Actually, I agree with you.' },
+  { en: 'Figure out', es: 'Resolver / entender', example: 'I need to figure out this problem.' },
+  { en: 'Hang out', es: 'Pasar el rato', example: 'Do you want to hang out later?' },
+  { en: 'Pretty good', es: 'Bastante bien', example: 'My English is pretty good.' },
+  { en: 'No worries', es: 'No te preocupes', example: 'No worries, I can help.' },
+  { en: 'What’s up?', es: '¿Qué pasa? / ¿Qué tal?', example: 'Hey, what’s up?' }
+];
+
+const questions = [
+  { q: 'What does “hang out” mean?', options: ['Trabajar', 'Pasar el rato', 'Despertarse'], answer: 1 },
+  { q: 'Choose the natural reply: “How are you?”', options: ['I’m pretty good, thanks.', 'I have 14 years.', 'I am agree.'], answer: 0 },
+  { q: '“No worries” means…', options: ['Tengo hambre', 'No te preocupes', 'Hasta mañana'], answer: 1 }
+];
+
+const conversations = [
+  { title: 'Meeting someone', level: 'Beginner', prompt: 'Hi! What’s your name, and where are you from?', hint: 'Empieza con: “My name is… I’m from…”' },
+  { title: 'At a restaurant', level: 'Beginner', prompt: 'Welcome! What would you like to order?', hint: 'Puedes responder: “I’d like…”' },
+  { title: 'Everyday conversation', level: 'Intermediate', prompt: 'What do you usually do after school?', hint: 'Usa “I usually…” para hablar de tu rutina.' }
+];
+
+function speak(text, rate = 0.88) {
+  if (!('speechSynthesis' in window)) {
+    alert('Tu navegador no admite lectura de voz.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-US';
+  utterance.rate = rate;
+  window.speechSynthesis.speak(utterance);
+}
+
+export default function App() {
+  const [tab, setTab] = useState('home');
+  const [wordIndex, setWordIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [answers, setAnswers] = useState({});
+  const [conversationIndex, setConversationIndex] = useState(0);
+  const [reply, setReply] = useState('');
+  const [recognitionText, setRecognitionText] = useState('');
+  const [recognitionError, setRecognitionError] = useState('');
+  const [completed, setCompleted] = useState([]);
+
+  const score = useMemo(() => questions.reduce((total, item, i) => total + (answers[i] === item.answer ? 1 : 0), 0), [answers]);
+  const currentWord = words[wordIndex];
+  const currentConversation = conversations[conversationIndex];
+
+  function startListening() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setRecognitionError('El reconocimiento de voz no está disponible en este navegador. Prueba Chrome o usa el botón de audio.');
+      return;
+    }
+    setRecognitionError('');
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.onresult = event => setRecognitionText(event.results[0][0].transcript);
+    recognition.onerror = () => setRecognitionError('No se pudo reconocer la voz. Revisa el permiso del micrófono e inténtalo otra vez.');
+    recognition.start();
+  }
+
+  function markComplete(id) {
+    setCompleted(prev => prev.includes(id) ? prev : [...prev, id]);
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#" onClick={() => setTab('home')}><span className="brand-icon">E</span><span>English<span className="brand-light">Studio</span></span></a>
+        <span className="level-pill"><Sparkles size={14}/> Tu espacio de inglés</span>
+      </header>
+
+      <main>
+        <section className="welcome">
+          <div>
+            <p className="eyebrow">WELCOME · BIENVENIDO</p>
+            <h1>Tu inglés, paso a paso.</h1>
+            <p className="subheading">Aprende palabras reales, practica conversaciones y escucha la pronunciación.</p>
+          </div>
+          <div className="welcome-art" aria-hidden="true">A<span>+</span></div>
+        </section>
+
+        <nav className="tabs" aria-label="Secciones">
+          {[
+            ['home', 'Inicio', Brain], ['vocabulary', 'Vocabulario', BookOpen],
+            ['conversation', 'Conversación', MessageCircle], ['quiz', 'Práctica', CheckCircle2]
+          ].map(([id, label, Icon]) => <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}
+        </nav>
+
+        {tab === 'home' && <div className="content-grid">
+          <section className="panel hero-panel">
+            <p className="eyebrow">TU SESIÓN DE HOY</p>
+            <h2>Pequeños pasos. Mucho progreso.</h2>
+            <p>Haz una actividad corta cada día. La constancia ayuda más que estudiar muchas horas de una sola vez.</p>
+            <button className="primary" onClick={() => setTab('vocabulary')}>Empezar a aprender <span>→</span></button>
+          </section>
+          <section className="panel stats-panel">
+            <h3>Tu progreso en esta sesión</h3>
+            <div className="stat-number">{completed.length}<span> / 3 actividades</span></div>
+            <div className="progress-track"><div style={{ width: (completed.length / 3 * 100) + '%' }}/></div>
+            <p className="muted">El progreso se mantiene mientras esta página esté abierta.</p>
+          </section>
+          <section className="panel feature-card" onClick={() => setTab('vocabulary')}><BookOpen/><div><h3>Palabras útiles</h3><p>Vocabulario cotidiano y ejemplos.</p></div><span>→</span></section>
+          <section className="panel feature-card" onClick={() => setTab('conversation')}><MessageCircle/><div><h3>Habla con confianza</h3><p>Situaciones comunes para practicar.</p></div><span>→</span></section>
+          <section className="panel feature-card" onClick={() => setTab('quiz')}><Brain/><div><h3>Comprueba lo aprendido</h3><p>Preguntas rápidas con corrección.</p></div><span>→</span></section>
+        </div>}
+
+        {tab === 'vocabulary' && <section className="panel lesson">
+          <div className="section-heading"><div><p className="eyebrow">VOCABULARIO · {wordIndex + 1} DE {words.length}</p><h2>Inglés de todos los días</h2></div><span className="tag">A1–B1</span></div>
+          <button className={'flashcard ' + (flipped ? 'flipped' : '')} onClick={() => setFlipped(!flipped)}>
+            <span className="card-label">{flipped ? 'ESPAÑOL' : 'ENGLISH'}</span>
+            <strong>{flipped ? currentWord.es : currentWord.en}</strong>
+            <span>{flipped ? currentWord.example : 'Toca para ver la traducción'}</span>
+          </button>
+          <div className="action-row">
+            <button className="secondary" onClick={() => speak(currentWord.en)}><Volume2 size={17}/> Escuchar</button>
+            <button className="secondary" onClick={() => { setFlipped(false); setWordIndex((wordIndex + 1) % words.length); }}>Siguiente palabra →</button>
+          </div>
+          <p className="tip">Consejo: escucha la frase y repítela en voz alta. El acento de los ejemplos es inglés estadounidense.</p>
+          <button className="text-button" onClick={() => markComplete('vocabulary')}>Marcar vocabulario como completado</button>
+        </section>}
+
+        {tab === 'conversation' && <section className="panel lesson">
+          <p className="eyebrow">SPEAKING · HABLAR</p><h2>Practica una conversación</h2>
+          <div className="conversation-picker">{conversations.map((c, i) => <button key={c.title} className={conversationIndex === i ? 'choice selected' : 'choice'} onClick={() => { setConversationIndex(i); setReply(''); setRecognitionText(''); }}>{c.title}</button>)}</div>
+          <div className="chat-bubble"><span className="bot-avatar">ES</span><div><small>ENGLISH STUDIO · {currentConversation.level}</small><p>{currentConversation.prompt}</p><button className="listen-link" onClick={() => speak(currentConversation.prompt)}><Volume2 size={15}/> Escuchar pregunta</button></div></div>
+          <p className="tip">{currentConversation.hint}</p>
+          <label className="field-label" htmlFor="reply">Tu respuesta en inglés</label>
+          <textarea id="reply" value={reply} onChange={e => setReply(e.target.value)} placeholder="Write your answer in English…" rows="3"/>
+          <div className="action-row"><button className="secondary" onClick={startListening}><Mic size={17}/> Hablar</button><button className="secondary" onClick={() => speak(reply)} disabled={!reply.trim()}><Volume2 size={17}/> Escuchar mi respuesta</button></div>
+          {recognitionText && <p className="recognition">Reconocido: {recognitionText}</p>}
+          {recognitionError && <p className="error">{recognitionError}</p>}
+          <p className="muted small">Esta versión permite practicar con preguntas guiadas; todavía no incluye conversación libre con IA ni corrección automática.</p>
+          <button className="text-button" onClick={() => markComplete('conversation')}>Marcar conversación como completada</button>
+        </section>}
+
+        {tab === 'quiz' && <section className="panel lesson">
+          <p className="eyebrow">QUICK CHECK · REPASO</p><h2>Comprueba lo que sabes</h2>
+          {questions.map((item, i) => <div className="question" key={item.q}><h3>{i + 1}. {item.q}</h3><div className="options">{item.options.map((option, j) => <button key={option} className={answers[i] === j ? 'option chosen' : 'option'} onClick={() => setAnswers(prev => ({ ...prev, [i]: j }))}>{option}</button>)}</div>{answers[i] !== undefined && <p className={answers[i] === item.answer ? 'correct' : 'incorrect'}>{answers[i] === item.answer ? '¡Correcto!' : 'Inténtalo de nuevo.'}</p>}</div>)}
+          <div className="quiz-result"><strong>Resultado: {score} / {questions.length}</strong><button className="text-button" onClick={() => setAnswers({})}><RotateCcw size={15}/> Reiniciar</button></div>
+          <button className="text-button" onClick={() => markComplete('quiz')}>Marcar práctica como completada</button>
+        </section>}
+      </main>
+      <footer><div className="footer-brand">English Studio</div><p>Aprender inglés puede ser sencillo si practicas un poco cada día.</p><p className="small muted">Versión inicial · Las funciones de voz dependen de tu navegador y dispositivo.</p></footer>
+    </div>
+  );
+}
