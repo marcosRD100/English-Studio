@@ -38,3 +38,17 @@ npm install y npm run dev.
 
 - Voz elegible: lista las voces inglesas instaladas en el dispositivo para seleccionar una concreta; también permite elegir lectura automática de las respuestas y dictar preguntas al tutor desde el micrófono.
 - Las voces del dispositivo se pueden seleccionar por nombre. Si el tutor responde en español a una pregunta escrita en español, el lector intenta usar una voz española instalada; para respuestas en inglés usa el acento seleccionado.
+
+## Revisión de proyectos open source (26-12-2026)
+Se revisaron proyectos públicos para aprender de sus enfoques, sin copiar repositorios completos ni incorporar dependencias pesadas sin pruebas:
+
+- **Cadence** (MIT): referencia para práctica guiada, conversación y evaluación de pronunciación por fonemas. Su arquitectura requiere Next.js, servicios Python, modelos de audio y Firebase; no se trasplanta completa a esta aplicación Vite ni se activa un backend pesado por defecto. https://github.com/pstepanovum/Cadence
+- **CEFR English Practice Partner**: referencia para niveles A1–C2, corrección adaptada al nivel y conversaciones con transcripción literal. Su pila usa backend, MySQL y servicios/modelos de voz; se toman ideas de producto, no su infraestructura. https://github.com/omaressa123/cefr
+- **iSpeakerReact** (Apache-2.0): referencia para sonidos, palabras, dictados, ejercicios y conversaciones temáticas. Se revisó su licencia; no se copiaron sus archivos ni materiales. https://github.com/learnercraft/ispeakerreact
+- **Speaking Practice** (GPL-3.0): referencia para comparar frases reconocidas, revisar palabras y guardar intentos. No se copia su código; English Studio implementa una utilidad original y ligera. https://github.com/clloret/speaking-practice
+
+### Función incorporada a partir de esta revisión
+La pestaña **Pronunciación** ofrece frases graduadas, audio de referencia, dictado por micrófono y comparación de palabras reconocidas. El porcentaje mostrado es coincidencia de transcripción, NO una evaluación fonética ni una nota real de pronunciación. El reconocimiento del navegador puede corregir o interpretar mal lo que oye. Para puntuación por fonemas se necesitaría un servicio especializado, con sus requisitos, privacidad y posibles costes.
+
+### Criterio de integración
+Solo se incorporarán módulos cuando sean compatibles con React/Vite, tengan licencia clara, no exijan servicios caros o modelos demasiado pesados para el equipo de desarrollo, protejan los datos y pasen compilación y pruebas. No se importarán proyectos completos ni se afirmará que una función está probada hasta que el flujo de CI lo confirme.
