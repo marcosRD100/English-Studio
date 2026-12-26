@@ -38,3 +38,15 @@
 .tutor-message.assistant{background:#fff;margin-right:clamp(0px,7%,48px)}
 .tutor-message strong{font-size:12px;color:#6256df}
 .tutor-message .listen-link{margin-top:8px}
+
+
+/* Gaming English practice */
+.gaming-lesson .gaming-progress{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px;color:#778397;font-size:13px;font-weight:700}
+.gaming-phrase{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:30px 20px;margin:14px 0 18px;border:1px solid #dedbff;border-radius:18px;background:linear-gradient(140deg,#f7f5ff,#eef5ff)}
+.gaming-phrase strong{font:800 clamp(25px,4vw,34px) Manrope;color:#29264f;line-height:1.25}
+.gaming-phrase p{font-size:18px;font-weight:700;color:#6256df;margin:0}
+.gaming-phrase small{color:#788397;line-height:1.5}
+.gaming-practice{margin-top:22px;padding:18px;border:1px solid #e5e8f1;border-radius:15px;background:#fbfcff}
+.gaming-practice h3{font:700 17px Manrope;margin:0 0 14px}
+.voice-preview{margin-top:12px}
+@media(max-width:600px){.gaming-phrase{padding:24px 14px}.gaming-phrase strong{font-size:25px}.gaming-practice{padding:14px}}
