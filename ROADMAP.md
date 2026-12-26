@@ -18,3 +18,10 @@
 
 ## No false unlimited promises
 Free tiers and browser capabilities have quotas and availability limits. The app should clearly show those limits instead of promising unlimited access or silently failing.
+
+
+## Próxima etapa de calidad
+- Integrar una ruta de lecciones estructuradas por CEFR con objetivos, ejemplos, ejercicios y repasos espaciados.
+- Añadir un modo de conversación por voz de ida y vuelta, condicionado a un servicio compatible y sus límites.
+- Probar la experiencia de micrófono y voces en Android y Windows; la automatización de CI no puede validar hardware ni permisos reales.
+- Incorporar pruebas de interfaz y accesibilidad antes de ampliar dependencias.
