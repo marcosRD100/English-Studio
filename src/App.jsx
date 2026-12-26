@@ -143,7 +143,7 @@ export default function App() {
         'Mirror the language used by the learner unless they request a language. Explain in clear Spanish for Spanish messages; use accessible natural English for English messages. For English practice, adapt to level ' + studyLevel + ' and gradually increase difficulty.',
         'For pronunciation, give practical sound guidance without pretending to hear audio unless an actual transcript is provided. Never claim certainty about an accent from text alone.',
         'Keep the answer useful and conversational. Do not invent facts or pretend to have heard audio not provided. Use age-appropriate examples.',
-        'Recent conversation (oldest first):\\n' + tutorMessages.slice(-12).map(message => (message.role === 'user' ? 'Learner: ' : 'Tutor: ') + message.content).join('\\n') + '\\nLearner message: ' + question
+        'Recent conversation (oldest first):\n' + tutorMessages.slice(-12).map(message => (message.role === 'user' ? 'Learner: ' : 'Tutor: ') + message.content).join('\n') + '\nLearner message: ' + question
       ].join('\n');
       const result = await window.puter.ai.chat(prompt);
       const answer = typeof result === 'string' ? result : result?.message?.content;
