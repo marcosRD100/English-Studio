@@ -85,3 +85,10 @@ La compilación y pruebas de GitHub Actions se deben considerar aprobadas solo c
 - Selección de voz mejorada: primero intenta una voz del idioma y región exactos; si el dispositivo no tiene una, busca una voz del mismo idioma como alternativa.
 - El porcentaje de Gaming English, igual que el laboratorio de pronunciación, mide coincidencia de transcripción y no calidad fonética.
 - Se mantiene el criterio de no prometer voces premium, evaluación fonética o uso ilimitado cuando dependen del dispositivo o del proveedor.
+
+
+## Control de voz mediante instrucciones (26-12-2026)
+- El tutor interpreta solicitudes sencillas para cambiar entre voces femeninas y masculinas, probar una alternativa del mismo tipo y ajustar la velocidad de habla.
+- La selección usa las voces que el navegador/dispositivo ya ofrece; no descarga ni crea voces nuevas.
+- La clasificación de género se basa en nombres de voz conocidos y puede ser desconocida o incorrecta en algunos sistemas. Si no hay una alternativa compatible, English Studio lo comunica en lugar de fingir el cambio.
+- Este control de voz es una mejora local sobre SpeechSynthesis. Todavía no equivale a una conversación de audio en tiempo real ni a un motor neural premium; la siguiente fase es integrar un proveedor de voz conversacional mediante un backend seguro y configurable.
