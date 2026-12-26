@@ -39,7 +39,14 @@ export function getVoices() {
   try { return window.speechSynthesis.getVoices() || []; } catch { return []; }
 }
 export function getEnglishVoices(voices = getVoices()) {
-  return voices.filter(voice => String(voice.lang || '').toLowerCase().startsWith('en'));
+  return voices.filter(voice => String(voice?.lang || '').toLowerCase().startsWith('en'));
+}
+export function groupEnglishVoices(voices = getVoices()) {
+  const groups = { female: [], male: [], unknown: [] };
+  for (const voice of getEnglishVoices(voices)) groups[classifyVoiceGender(voice)].push(voice);
+  const sort = (a, b) => String(a.name || '').localeCompare(String(b.name || ''));
+  for (const group of Object.values(groups)) group.sort(sort);
+  return groups;
 }
 export function getVoiceInventory(voices = getVoices(), lang = 'en-US') {
   const requested = String(lang || 'en-US').toLowerCase();
@@ -59,12 +66,12 @@ export function getVoiceInventory(voices = getVoices(), lang = 'en-US') {
 function chooseVoice(lang, settings) {
   const all = getVoices();
   if (settings.voiceName) {
-    const exact = all.find(v => v.name === settings.voiceName && v.lang.toLowerCase().startsWith('en'));
+    const exact = all.find(v => v.name === settings.voiceName && String(v.lang || '').toLowerCase().startsWith('en'));
     if (exact) return exact;
   }
   const normalized = String(lang || 'en-US').toLowerCase();
-  const candidates = all.filter(v => v.lang.toLowerCase() === normalized);
-  const sameLanguage = all.filter(v => v.lang.toLowerCase().split('-')[0] === normalized.split('-')[0]);
+  const candidates = all.filter(v => String(v.lang || '').toLowerCase() === normalized);
+  const sameLanguage = all.filter(v => String(v.lang || '').toLowerCase().split('-')[0] === normalized.split('-')[0]);
   const preferred = list => list.find(v => /natural|neural|enhanced|google|microsoft/i.test(v.name))
     || list.find(v => v.default) || list[0] || null;
   return preferred(candidates) || preferred(sameLanguage) || null;
@@ -194,7 +201,7 @@ export function classifyVoiceGender(voice) {
 export function findAlternativeVoice(voices, currentName, lang, gender = 'any') {
   const language = String(lang || 'en-US').toLowerCase().split('-')[0];
   const candidates = voices.filter(voice =>
-    String(voice.lang || '').toLowerCase().split('-')[0] === language &&
+    String(voice?.lang || '').toLowerCase().split('-')[0] === language &&
     (gender === 'any' || classifyVoiceGender(voice) === gender)
   );
   if (!candidates.length) return null;
