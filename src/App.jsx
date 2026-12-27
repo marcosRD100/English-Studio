@@ -177,13 +177,14 @@ export default function App() {
       const voiceCommand = interpretVoiceCommand(question, availableVoices, voiceSettings);
       if (voiceCommand) {
         updateVoiceSettings(voiceCommand.settings);
-        const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: voiceCommand.message }].slice(-40);
+        const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: voiceCommand.message, language: /[¿¡ñáéíóú]/i.test(voiceCommand.message) ? 'es-ES' : 'en-US' }].slice(-40);
         setTutorMessages(updatedMessages);
         saveTutorHistory(updatedMessages);
         setTutorReply(voiceCommand.message);
-        setTutorReplyLanguage('en-US');
+        const commandLanguage = /[¿¡ñáéíóú]/i.test(voiceCommand.message) ? 'es-ES' : 'en-US';
+        setTutorReplyLanguage(commandLanguage);
         setTutorInput('');
-        if (autoSpeak) speak(voiceCommand.message, undefined, 'en-US');
+        if (autoSpeak) speak(voiceCommand.message, undefined, commandLanguage);
         return;
       }
       await ensurePuter();
