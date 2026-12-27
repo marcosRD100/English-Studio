@@ -215,12 +215,12 @@ export default function App() {
       const clean = Array.isArray(answer) ? answer.map(part => part.text || '').join(' ') : answer;
       if (!clean || typeof clean !== 'string') throw new Error('La IA no devolvió una respuesta. Inténtalo otra vez.');
       setTutorReply(clean);
-      const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: clean }].slice(-40);
-      setTutorMessages(updatedMessages);
-      saveTutorHistory(updatedMessages);
       const spanishInput = /[¿¡ñáéíóú]/i.test(clean) || /\b(el|la|los|las|una|un|que|es|son|para|porque|hola|gracias|significa|traducción|puedes|quieres|estoy|está|tu|tú)\b/i.test(clean);
       const replyLanguage = spanishInput ? 'es-ES' : detectedAccent;
       setTutorReplyLanguage(replyLanguage);
+      const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: clean, language: replyLanguage }].slice(-40);
+      setTutorMessages(updatedMessages);
+      saveTutorHistory(updatedMessages);
       setTutorInput('');
       if (autoSpeak) speak(clean, undefined, replyLanguage);
     } catch (error) { setTutorError(error.message || 'No se pudo obtener una respuesta. Puede haber límites del servicio.'); }
@@ -357,7 +357,7 @@ export default function App() {
             <div className="action-row tutor-controls"><button className="secondary" onClick={startTutorListening} disabled={isListening}><Mic size={17}/> Dictar pregunta</button>{isListening && <button className="secondary" onClick={stopListening}>Detener micrófono</button>}<label className="voice-toggle"><input type="checkbox" checked={autoSpeak} onChange={e => setAutoSpeak(e.target.checked)}/> Leer respuestas automáticamente</label></div>
             <div className="action-row"><button className="primary" onClick={askTutor} disabled={tutorBusy || !tutorInput.trim()}>{tutorBusy ? 'Pensando…' : 'Preguntar al tutor IA'}</button>{tutorReply && <button className="secondary" onClick={() => speak(tutorReply, undefined, tutorReplyLanguage)}> <Volume2 size={17}/> Escuchar respuesta</button>}</div>
             {tutorError && <p className="error">{tutorError}</p>}
-            {tutorMessages.length > 0 && <div className="tutor-history" aria-live="polite" aria-label="Historial de conversación">{tutorMessages.map((message, index) => <div className={message.role === 'user' ? 'tutor-message learner' : 'tutor-message assistant'} key={index}><strong>{message.role === 'user' ? 'Tú' : 'English Studio'}</strong><p>{message.content}</p>{message.role === 'assistant' && <button className="listen-link" onClick={() => speak(message.content, undefined, tutorReplyLanguage)}><Volume2 size={14}/> Escuchar</button>}</div>)}</div>}
+            {tutorMessages.length > 0 && <div className="tutor-history" aria-live="polite" aria-label="Historial de conversación">{tutorMessages.map((message, index) => <div className={message.role === 'user' ? 'tutor-message learner' : 'tutor-message assistant'} key={index}><strong>{message.role === 'user' ? 'Tú' : 'English Studio'}</strong><p>{message.content}</p>{message.role === 'assistant' && <button className="listen-link" onClick={() => speak(message.content, undefined, message.language || tutorReplyLanguage)}><Volume2 size={14}/> Escuchar</button>}</div>)}</div>}
             {tutorMessages.length > 0 && <button className="text-button" onClick={() => { clearTutorHistory(); setTutorMessages([]); setTutorReply(''); }}>Borrar historial de este dispositivo</button>}
             <small>El motor de IA necesita conexión y está sujeto a disponibilidad y límites del proveedor. No escribas datos privados.</small>
           </div>
