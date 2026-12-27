@@ -815,15 +815,23 @@ export const specialistAgents = [
     "instructions": "Divide instrucciones y simplifica sin infantilizar."
   }
 ];
+// Match complete words and phrases, not substrings (e.g. "word" in "password").
+const normalize = value => String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 export function routeSpecialistAgents(message = '', limit = 3) {
- const text = String(message).toLowerCase();
- const stopWords = new Set(['a','an','the','and','or','to','of','in','on','for','is','are','am','do','does','did','you','me','my','this','that','can','could','would','please','with','from','into','it','as','at','by']);
- const ranked = specialistAgents.map(agent => ({agent, score: agent.keywords.filter(k => k.length >= 4 && !stopWords.has(k)).reduce((n,k) => n + (text.includes(k) ? Math.max(1,k.length/5) : 0),0)})).filter(x => x.score>0).sort((a,b)=>b.score-a.score || a.agent.id.localeCompare(b.agent.id));
- const chosen = ranked.slice(0,Math.max(1,Math.min(3,Number(limit)||3))).map(x=>x.agent);
+ const text = ' ' + normalize(message) + ' ';
+ const stop = new Set(['a','an','the','and','or','to','of','in','on','for','is','are','am','do','does','did','you','me','my','this','that','can','could','would','please','with','from','into','it','as','at','by']);
+ const ranked = specialistAgents.map(agent => {
+   const terms = [...new Set(agent.keywords.map(normalize))].filter(k => k.length >= 4 && !stop.has(k));
+   const score = terms.reduce((n,k) => n + (text.includes(' ' + k + ' ') ? Math.max(1,k.length/5) : 0), 0);
+   return {agent,score};
+ }).filter(x => x.score > 0).sort((a,b) => b.score-a.score || a.agent.id.localeCompare(b.agent.id));
+ const count = Math.max(1,Math.min(3,Number(limit)||3));
+ const chosen = ranked.slice(0,count).map(x=>x.agent);
  if (!chosen.length) chosen.push({id:'general-coach',name:'Tutor general',group:'Coordinación',description:'Tutor general',instructions:'Responde con claridad, paciencia y adapta la explicación al nivel.',keywords:[]});
  return chosen;
 }
 export function buildSpecialistInstructions(message, level='A1') {
  const agents=routeSpecialistAgents(message);
- return {agents,prompt:'ACTIVE SPECIALISTS (one coordinated model response):\n'+agents.map(a=>'- '+a.name+': '+a.instructions).join('\n')+'\nLearner level: '+level+'. Do not claim that independent AI models responded.'};
+ const validLevel = ['A1','A2','B1','B2','C1','C2'].includes(level) ? level : 'A1';
+ return {agents,prompt:'ACTIVE SPECIALISTS (one coordinated model response):\n'+agents.map(a=>'- '+a.name+': '+a.instructions).join('\n')+'\nLearner level: '+validLevel+'. Adapt explanations to this level; do not assume mastery. Give one useful example and ask at most one follow-up question when appropriate. Do not claim that independent AI models responded.'};
 }
