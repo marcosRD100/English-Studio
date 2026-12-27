@@ -2,7 +2,7 @@ import { ensurePuter } from './utils/puterLoader.js';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
-import { lookupTranslation } from './utils/translate.js';
+import { lookupTranslation, buildTranslationPrompt, readTranslationResponse } from './utils/translate.js';
 import { pronunciationPhrases, comparePronunciation } from './utils/pronunciation.js';
 import { loadTutorHistory, saveTutorHistory, clearTutorHistory } from './utils/tutorHistory.js';
 import { speak as speakText, stopSpeaking as stopSpeech, createRecognition, getVoiceSettings, saveVoiceSettings, getVoices, getVoiceInventory, groupEnglishVoices, detectAccentFromText, detectRequestedAccent, interpretVoiceCommand } from './utils/voice.js';
@@ -60,6 +60,9 @@ export default function App() {
   const [completed, setCompleted] = useState(() => loadProgress().completed || []);
   const [translationInput, setTranslationInput] = useState('');
   const [translationResult, setTranslationResult] = useState(null);
+  const [translationBusy, setTranslationBusy] = useState(false);
+  const [translationError, setTranslationError] = useState('');
+  const [translationTarget, setTranslationTarget] = useState('auto');
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [gamingIndex, setGamingIndex] = useState(0);
   const [gamingTranscript, setGamingTranscript] = useState('');
@@ -222,6 +225,19 @@ export default function App() {
       if (autoSpeak) speak(clean, undefined, replyLanguage);
     } catch (error) { setTutorError(error.message || 'No se pudo obtener una respuesta. Puede haber límites del servicio.'); }
     finally { setTutorBusy(false); }
+  }
+
+  async function translateWithAI() {
+    if (translationBusy || !translationInput.trim()) return;
+    setTranslationBusy(true); setTranslationError(''); setTranslationResult(null);
+    try {
+      const prompt = buildTranslationPrompt(translationInput, translationTarget);
+      await ensurePuter();
+      const result = await window.puter.ai.chat(prompt);
+      setTranslationResult({ status: 'found', text: readTranslationResponse(result), source: 'Traducción contextual con IA' });
+    } catch (error) {
+      setTranslationError(error.message || 'No se pudo traducir. Revisa tu conexión.');
+    } finally { setTranslationBusy(false); }
   }
 
   function markComplete(id) {
@@ -409,7 +425,7 @@ export default function App() {
           <p className="tip">Reto: usa una de estas frases en una partida real. No necesitas hablar perfecto: empieza con una frase corta y clara.</p>
           <button className="text-button" onClick={() => markComplete('gaming')}>Marcar práctica de gaming como completada</button>
         </section>}
-        {tab === 'translator' && <section className="panel lesson"><p className="eyebrow">QUICK TRANSLATOR · TRADUCTOR</p><h2>Busca una palabra</h2><p className="muted">Diccionario básico sin conexión; no sustituye un traductor completo.</p><label className="field-label" htmlFor="translate-input">Inglés o español</label><input id="translate-input" value={translationInput} onChange={e => setTranslationInput(e.target.value)} placeholder="Escribe: hello, hola, friend..." /><button className="primary" onClick={() => setTranslationResult(lookupTranslation(translationInput))}>Traducir</button>{translationResult && <div className="tip"><strong>{translationResult.text}</strong><p>{translationResult.source}</p></div>}<p className="muted small">Incluye {miniDictionary.length} equivalencias iniciales.</p></section>}
+        {tab === 'translator' && <section className="panel lesson"><p className="eyebrow">QUICK TRANSLATOR · TRADUCTOR</p><h2>Traductor inglés ↔ español</h2><p className="muted">Traduce frases con IA o busca palabras y expresiones sin conexión.</p><label className="field-label" htmlFor="translate-input">Texto para traducir</label><textarea id="translate-input" value={translationInput} maxLength={5000} onChange={e => { setTranslationInput(e.target.value); setTranslationResult(null); setTranslationError(''); }} placeholder="Escribe una palabra, frase o párrafo..." rows={4} /><label className="field-label" htmlFor="translation-target">Idioma de destino</label><select id="translation-target" value={translationTarget} onChange={e => { setTranslationTarget(e.target.value); setTranslationResult(null); }}><option value="auto">Automático</option><option value="en">Inglés</option><option value="es">Español</option></select><div className="action-row"><button className="primary" disabled={translationBusy || !translationInput.trim()} onClick={translateWithAI}>{translationBusy ? 'Traduciendo…' : 'Traducir con IA'}</button><button className="secondary" disabled={translationBusy} onClick={() => { setTranslationError(''); setTranslationResult(lookupTranslation(translationInput)); }}>Diccionario sin conexión</button></div>{translationError && <p className="error">{translationError}</p>}{translationResult && <div className="tip"><strong>{translationResult.text}</strong><p>{translationResult.source}</p></div>}<p className="muted small">Incluye {miniDictionary.length} equivalencias iniciales.</p></section>}
         {tab === 'phrases' && <section className="panel lesson"><p className="eyebrow">REAL-LIFE ENGLISH · INGLÉS COTIDIANO</p><h2>Expresiones naturales</h2><span className="tag">{phraseIndex + 1} / {phrasebook.length} · {phrasebook[phraseIndex].use}</span><div className="flashcard"><span className="card-label">ENGLISH</span><strong>{phrasebook[phraseIndex].en}</strong><span>{phrasebook[phraseIndex].es}</span><p>{phrasebook[phraseIndex].example}</p></div><div className="action-row"><button className="secondary" onClick={() => speak(phrasebook[phraseIndex].en)}><Volume2 size={17}/> Escuchar</button><button className="secondary" onClick={() => setPhraseIndex((phraseIndex + 1) % phrasebook.length)}>Siguiente expresión →</button></div><p className="tip">Las expresiones informales dependen del contexto y no siempre son apropiadas en situaciones formales.</p></section>}
         {tab === 'quiz' && <section className="panel lesson">
           <p className="eyebrow">QUICK CHECK · REPASO</p><h2>Comprueba lo que sabes</h2>
