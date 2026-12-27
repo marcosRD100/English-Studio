@@ -1,3 +1,4 @@
+import Backup from './components/Backup.jsx';
 import { ensurePuter } from './utils/puterLoader.js';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
@@ -248,6 +249,7 @@ export default function App() {
           ].map(([id, label, Icon]) => <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}
         </nav>
 
+        {tab === 'home' && <Backup/>}
         {tab === 'home' && <div className="content-grid">
           <section className="panel hero-panel">
             <p className="eyebrow">TU SESIÓN DE HOY</p>
