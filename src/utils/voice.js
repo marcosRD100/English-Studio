@@ -18,6 +18,8 @@ export function detectAccentFromText(text) {
 }
 export function detectRequestedAccent(text) {
   const value = String(text || '').toLowerCase();
+  // A mention of a country in a translation is not a voice setting request.
+  if (!/\b(accent|acento|pronunciation|pronunciaci[oó]n|voice|voz|speak|habla|hablar|pronuncia|pronounce)\b/i.test(value)) return null;
   if (/\b(british|uk|england|english accent from britain|brit[aá]nico|ingl[eé]s brit[aá]nico)\b/.test(value)) return 'en-GB';
   if (/\b(american|us accent|united states|americano|estadounidense|ingl[eé]s americano)\b/.test(value)) return 'en-US';
   if (/\b(australian|australia|australiano|ingl[eé]s australiano)\b/.test(value)) return 'en-AU';
@@ -210,6 +212,9 @@ export function findAlternativeVoice(voices, currentName, lang, gender = 'any') 
 }
 export function interpretVoiceCommand(text, voices, settings) {
   const value = String(text || '').toLowerCase();
+  // Only handle explicit voice controls, not sentences to translate or discuss.
+  if (!/\b(voice|voz|speak|talk|habla|hablar|sonido|audio|velocidad|speed)\b/i.test(value)) return null;
+  if (/\b(traduce|traducir|translate|translation|meaning|significa|significado)\b/i.test(value)) return null;
   const current = voices.find(voice => voice.name === settings.voiceName) || chooseVoice(settings.accent, settings);
   const currentGender = classifyVoiceGender(current);
   const asksFemale = /\b(voz|voice)?\s*(femenina|mujer|female|woman)\b/.test(value) ||
