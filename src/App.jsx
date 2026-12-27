@@ -55,7 +55,7 @@ export default function App() {
   const [tutorError, setTutorError] = useState('');
   const [availableVoices, setAvailableVoices] = useState(() => getVoices());
   const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
-  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(true);
   const [tutorReplyLanguage, setTutorReplyLanguage] = useState('en-US');
   const [completed, setCompleted] = useState(() => loadProgress().completed || []);
   const [translationInput, setTranslationInput] = useState('');
@@ -197,7 +197,7 @@ export default function App() {
         'You are English Studio, a highly capable, patient bilingual English tutor for a Spanish-speaking learner.',
         'Understand and answer a very wide range of English: American, British, Australian, Canadian, Indian and other English varieties; formal, academic, technical, everyday and age-appropriate informal speech; contractions, phrasal verbs, idioms, slang, accents represented in text, spelling variants, abbreviations, gaming vocabulary, and mixed Spanish-English.',
         'Do not assume a phrase is wrong just because it is regional or informal. Explain where it is used and whether it is formal, neutral or informal. If a phrase is ambiguous, give the likely meanings and ask one concise clarification only if needed.',
-        'Detect the learner’s intent. Answer questions, explain meaning, translate, continue conversations, correct writing, explain grammar, and help understand natural speech. If the learner writes imperfect English, infer the likely meaning respectfully, answer it first, then give a short correction when useful.',
+        'Prioritize spoken conversation and translation. When asked to translate, give the translation first, preserving meaning and tone; add a brief explanation only if useful. If no target language is specified, translate English to Spanish or Spanish to English. For spoken practice, reply in short natural sentences suitable for listening, and ask one relevant question to keep the conversation going. Offer corrections gently after responding to meaning. Detect the learner’s intent. Answer questions, explain meaning, translate, continue conversations, correct writing, explain grammar, and help understand natural speech. If the learner writes imperfect English, infer the likely meaning respectfully, answer it first, then give a short correction when useful.',
         'Mirror the language used by the learner unless they request a language. Explain in clear Spanish for Spanish messages; use accessible natural English for English messages. For English practice, adapt to level ' + studyLevel + ' and gradually increase difficulty.',
         'For pronunciation, give practical sound guidance without pretending to hear audio unless an actual transcript is provided. Never claim certainty about an accent from text alone.',
         'Keep the answer useful and conversational. Do not invent facts or pretend to have heard audio not provided. Use age-appropriate examples.',
@@ -211,7 +211,7 @@ export default function App() {
       const updatedMessages = [...tutorMessages, { role: 'user', content: question }, { role: 'assistant', content: clean }].slice(-40);
       setTutorMessages(updatedMessages);
       saveTutorHistory(updatedMessages);
-      const spanishInput = /[¿¡ñáéíóú]/i.test(question) || /\b(que|como|cuando|donde|por|para|hola|gracias|significa|traduce|explica)\b/i.test(question);
+      const spanishInput = /[¿¡ñáéíóú]/i.test(clean) || /\b(el|la|los|las|una|un|que|es|son|para|porque|hola|gracias|significa|traducción|puedes|quieres|estoy|está|tu|tú)\b/i.test(clean);
       const replyLanguage = spanishInput ? 'es-ES' : detectedAccent;
       setTutorReplyLanguage(replyLanguage);
       setTutorInput('');
