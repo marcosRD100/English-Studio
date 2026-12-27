@@ -1,3 +1,4 @@
+import { ensurePuter } from './utils/puterLoader.js';
 import { useMemo, useState, useEffect, useRef } from 'react';
 import { phrasebook, miniDictionary } from './data/phrasebook.js';
 import { loadProgress, saveProgress } from './utils/progress.js';
@@ -182,18 +183,7 @@ export default function App() {
         if (autoSpeak) speak(voiceCommand.message, undefined, 'en-US');
         return;
       }
-      if (!window.puter?.ai?.chat) {
-        await new Promise((resolve, reject) => {
-          const existing = document.querySelector('script[data-english-studio-puter]');
-          if (existing) { existing.addEventListener('load', resolve, { once: true }); existing.addEventListener('error', reject, { once: true }); return; }
-          const script = document.createElement('script');
-          script.src = 'https://js.puter.com/v2/';
-          script.async = true; script.dataset.englishStudioPuter = 'true';
-          script.onload = resolve; script.onerror = () => reject(new Error('No se pudo cargar el motor de IA. Revisa internet.'));
-          document.head.appendChild(script);
-        });
-      }
-      if (!window.puter?.ai?.chat) throw new Error('El motor de IA no está disponible en este momento.');
+      await ensurePuter();
       const settings = getVoiceSettings();
       const requestedAccent = detectRequestedAccent(question);
       const textAccent = settings.accentMode === 'manual' ? null : detectAccentFromText(question);
