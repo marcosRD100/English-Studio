@@ -817,11 +817,30 @@ export const specialistAgents = [
 ];
 // Match complete words and phrases, not substrings (e.g. "word" in "password").
 const normalize = value => String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Spanish learner vocabulary mapped to the existing specialist profiles.
+const spanishTopics = [
+ ['grammar-1', ['gramatica','gramatical']],
+ ['grammar-2', ['tiempo verbal','tiempos verbales','pasado','presente','futuro','preterito']],
+ ['grammar-3', ['preposicion','preposiciones']],
+ ['grammar-4', ['orden de palabras','estructura de oraciones']],
+ ['grammar-5', ['errores','corrige','corregir']],
+ ['vocabulary-1', ['vocabulario','significado','que significa']],
+ ['vocabulary-2', ['verbos frasales','phrasal verbs']],
+ ['vocabulary-3', ['jerga','slang','informal']],
+ ['vocabulary-4', ['modismos','expresiones idiomaticas']],
+ ['speaking-1', ['conversacion','conversar','hablar']],
+ ['speaking-3', ['fluidez','hablar con fluidez']],
+ ['pronunciation-1', ['pronunciacion','pronunciar']],
+ ['pronunciation-2', ['fonetica']],
+ ['levels-1', ['desde cero','principiante','nunca he hablado']],
+ ['specialist-5', ['explica facil','mas sencillo','mas despacio']]
+];
 export function routeSpecialistAgents(message = '', limit = 3) {
  const text = ' ' + normalize(message) + ' ';
  const stop = new Set(['a','an','the','and','or','to','of','in','on','for','is','are','am','do','does','did','you','me','my','this','that','can','could','would','please','with','from','into','it','as','at','by']);
  const ranked = specialistAgents.map(agent => {
-   const terms = [...new Set(agent.keywords.map(normalize))].filter(k => k.length >= 4 && !stop.has(k));
+   const aliases = spanishTopics.find(([id]) => id === agent.id)?.[1] || [];
+   const terms = [...new Set([...agent.keywords, ...aliases].map(normalize))].filter(k => k.length >= 4 && !stop.has(k));
    const score = terms.reduce((n,k) => n + (text.includes(' ' + k + ' ') ? Math.max(1,k.length/5) : 0), 0);
    return {agent,score};
  }).filter(x => x.score > 0).sort((a,b) => b.score-a.score || a.agent.id.localeCompare(b.agent.id));
