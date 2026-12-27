@@ -63,10 +63,9 @@ export function getVoiceInventory(voices = getVoices(), lang = 'en-US') {
     unknown: english.filter(voice => classifyVoiceGender(voice) === 'unknown').length
   };
 }
-function chooseVoice(lang, settings) {
-  const all = getVoices();
+export function chooseVoice(lang, settings = {}, all = getVoices()) {
   if (settings.voiceName) {
-    const exact = all.find(v => v.name === settings.voiceName && String(v.lang || '').toLowerCase().startsWith('en'));
+    const exact = all.find(v => v.name === settings.voiceName && String(v.lang || '').toLowerCase().split('-')[0] === String(lang || 'en-US').toLowerCase().split('-')[0]);
     if (exact) return exact;
   }
   const normalized = String(lang || 'en-US').toLowerCase();
