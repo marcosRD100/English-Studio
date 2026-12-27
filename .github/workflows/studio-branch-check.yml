@@ -3,6 +3,8 @@ on:
   push:
     branches: [ai-dev-studio]
   workflow_dispatch:
+  schedule:
+    - cron: '23 8 * * 1'
 permissions:
   contents: read
 jobs:
