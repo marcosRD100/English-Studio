@@ -90,3 +90,14 @@ test('groups installed English voices into feminine, masculine and unclassified 
   assert.deepEqual(groups.unknown.map(voice => voice.name), [voices[4].name]);
   assert.deepEqual(groupEnglishVoices([{ name: 'Spanish', lang: 'es-ES' }]), { female: [], male: [], unknown: [] });
 });
+
+test('selects a named voice only when it matches the requested language', async () => {
+  const { chooseVoice } = await import('../src/utils/voice.js');
+  const spanish = { name: 'Spanish voice', lang: 'es-ES' };
+  const english = { name: 'English voice', lang: 'en-US' };
+  const all = [english, spanish];
+  assert.equal(chooseVoice('es-ES', { voiceName: spanish.name }, all), spanish);
+  assert.equal(chooseVoice('es-ES', { voiceName: english.name }, all), spanish);
+  assert.equal(chooseVoice('en-US', { voiceName: spanish.name }, all), english);
+  assert.equal(chooseVoice('fr-FR', { voiceName: english.name }, all), null);
+});
