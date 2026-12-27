@@ -17,3 +17,11 @@ test('keeps specialist context bounded and level-aware', () => {
 test('unknown level falls back safely', () => {
   assert.match(buildSpecialistInstructions('', 'unknown').prompt, /Learner level: A1/);
 });
+
+test('routes Spanish grammar and pronunciation requests', () => {
+  assert.ok(routeSpecialistAgents('Explica los tiempos verbales').some(a => a.id === 'grammar-2'));
+  assert.ok(routeSpecialistAgents('Ayúdame con la pronunciación').some(a => a.id === 'pronunciation-1'));
+});
+test('normalizes accents in Spanish requests', () => {
+  assert.deepEqual(routeSpecialistAgents('pronunciación').map(a => a.id), routeSpecialistAgents('pronunciacion').map(a => a.id));
+});
