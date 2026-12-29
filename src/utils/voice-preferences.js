@@ -5,7 +5,9 @@ export function rankVoices(voices, language = 'en-US') {
   const normalize = v => String(v.lang || '').toLowerCase().replace(/_/g, '-');
   const score = v => {
     const name = String(v.name || '');
-    const quality = /neural|natural|enhanced|premium|wavenet/i.test(name) ? 3 : 0;
+    // A voice explicitly labelled neural/natural should outrank a generic
+    // default voice in the same locale. Labels remain hints, not proof of quality.
+    const quality = /neural|natural|enhanced|premium|wavenet/i.test(name) ? 5 : 0;
     return (normalize(v) === locale ? 10 : 0) + quality +
       (v.localService ? 2 : 0) + (v.default ? 1 : 0);
   };
