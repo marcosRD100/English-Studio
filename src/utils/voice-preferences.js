@@ -1,10 +1,16 @@
-// Prefer the selected accent without silently changing language.
+// Rank only voices in the requested language. Quality labels are hints, not guarantees.
 export function rankVoices(voices, language = 'en-US') {
-  const locale = String(language).toLowerCase();
+  const locale = String(language || 'en-US').toLowerCase().replace(/_/g, '-');
   const base = locale.split('-')[0];
-  return voices.filter(v => String(v.lang || '').toLowerCase().split('-')[0] === base)
-    .map((voice, index) => ({voice, index, score:
-      (String(voice.lang).toLowerCase() === locale ? 4 : 0) +
-      (voice.localService ? 2 : 0) + (voice.default ? 1 : 0)}))
-    .sort((a,b) => b.score-a.score || a.index-b.index).map(x => x.voice);
+  const normalize = v => String(v.lang || '').toLowerCase().replace(/_/g, '-');
+  const score = v => {
+    const name = String(v.name || '');
+    const quality = /neural|natural|enhanced|premium|wavenet/i.test(name) ? 3 : 0;
+    return (normalize(v) === locale ? 10 : 0) + quality +
+      (v.localService ? 2 : 0) + (v.default ? 1 : 0);
+  };
+  return voices.filter(v => normalize(v).split('-')[0] === base)
+    .map((voice, index) => ({ voice, index, score: score(voice) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map(item => item.voice);
 }
