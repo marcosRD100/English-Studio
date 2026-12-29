@@ -72,9 +72,7 @@ export function chooseVoice(lang, settings = {}, all = getVoices()) {
   const normalized = String(lang || 'en-US').toLowerCase();
   const candidates = all.filter(v => String(v.lang || '').toLowerCase() === normalized);
   const sameLanguage = all.filter(v => String(v.lang || '').toLowerCase().split('-')[0] === normalized.split('-')[0]);
-  const preferred = list => list.find(v => /natural|neural|enhanced|google|microsoft/i.test(v.name))
-    || list.find(v => v.default) || list[0] || null;
-  return preferred(rankVoices(candidates, normalized)) || preferred(rankVoices(sameLanguage, normalized)) || null;
+  return rankVoices(candidates, normalized)[0] || rankVoices(sameLanguage, normalized)[0] || null;
 }
 export function splitSpeech(text, max = 180) {
   const limit = clamp(max, 40, 500, 180);
