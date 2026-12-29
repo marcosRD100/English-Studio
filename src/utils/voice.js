@@ -1,3 +1,4 @@
+import { rankVoices } from './voice-preferences.js';
 // Voice engine for English Studio. Uses browser/device speech services only.
 const DEFAULTS = { accent: 'en-US', accentMode: 'auto', rate: 0.92, pitch: 1, voiceName: '' };
 const clamp = (value, min, max, fallback) => {
@@ -73,7 +74,7 @@ export function chooseVoice(lang, settings = {}, all = getVoices()) {
   const sameLanguage = all.filter(v => String(v.lang || '').toLowerCase().split('-')[0] === normalized.split('-')[0]);
   const preferred = list => list.find(v => /natural|neural|enhanced|google|microsoft/i.test(v.name))
     || list.find(v => v.default) || list[0] || null;
-  return preferred(candidates) || preferred(sameLanguage) || null;
+  return preferred(rankVoices(candidates, normalized)) || preferred(rankVoices(sameLanguage, normalized)) || null;
 }
 export function splitSpeech(text, max = 180) {
   const limit = clamp(max, 40, 500, 180);
